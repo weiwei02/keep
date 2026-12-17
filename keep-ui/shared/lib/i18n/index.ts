@@ -1,6 +1,6 @@
 export { I18nProvider, useI18n } from "./I18nProvider";
-export type { TranslationKey } from "./I18nProvider";
 export { LanguageControl } from "./LanguageControl";
+export { LocalizedTimeAgo } from "./LocalizedTimeAgo";
 export {
   DEFAULT_LOCALE,
   SUPPORTED_LOCALES,
@@ -9,3 +9,4 @@ export {
   isSupportedLocale,
 } from "./types";
 export type { Locale } from "./types";
+export type { Messages } from "./messages/en";

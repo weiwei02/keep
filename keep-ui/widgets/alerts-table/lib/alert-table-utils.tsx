@@ -57,6 +57,7 @@ import {
   getColumnDisplayName,
 } from "@/widgets/alerts-table/ui/alert-table-column-rename";
 import { useProviders } from "@/utils/hooks/useProviders";
+import { useI18n } from "@/shared/lib/i18n";
 
 export const DEFAULT_COLS = [
   "severity",
@@ -239,6 +240,7 @@ export const useAlertTableCols = (
     `column-rename-mapping-${presetName}`,
     {}
   );
+  const { t } = useI18n();
   const { severityMapping: severityMappingConfig } = useSeverityMapping();
 
   // flexRender treats a function passed as `cell` as a React component, so a new
@@ -588,7 +590,7 @@ export const useAlertTableCols = (
     // Name column butted up against source
     columnHelper.accessor("name", {
       id: "name",
-      header: getColumnDisplayName("name", "Name", columnRenameMapping),
+      header: getColumnDisplayName("name", t("alerts.name"), columnRenameMapping),
       enableGrouping: true,
       enableResizing: true,
       getGroupingValue: (row) => row.name,
@@ -624,7 +626,7 @@ export const useAlertTableCols = (
       id: "description",
       header: getColumnDisplayName(
         "description",
-        "Description",
+        t("alerts.description"),
         columnRenameMapping
       ),
       enableGrouping: true,
@@ -667,7 +669,7 @@ export const useAlertTableCols = (
       id: "lastReceived",
       header: getColumnDisplayName(
         "lastReceived",
-        "Last Received",
+        t("alerts.lastReceived"),
         columnRenameMapping
       ),
       filterFn: isDateWithinRange,
@@ -688,7 +690,7 @@ export const useAlertTableCols = (
     }),
     columnHelper.accessor("assignee", {
       id: "assignee",
-      header: getColumnDisplayName("assignee", "Assignee", columnRenameMapping),
+      header: getColumnDisplayName("assignee", t("alerts.assignee"), columnRenameMapping),
       enableGrouping: true,
       getGroupingValue: (row) => row.assignee,
       minSize: 100,
@@ -696,7 +698,7 @@ export const useAlertTableCols = (
     }),
     columnHelper.display({
       id: "extraPayload",
-      header: "Extra Payload",
+      header: t("alerts.extraPayload"),
       minSize: 200,
       cell: (context) => (
         <AlertExtraPayload
