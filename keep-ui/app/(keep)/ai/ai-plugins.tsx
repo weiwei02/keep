@@ -13,6 +13,7 @@ import {
 } from "@/shared/ui";
 import { PageTitle } from "@/shared/ui";
 import { AIConfig } from "./model";
+import { useI18n } from "@/shared/lib/i18n";
 
 function RangeInputWithLabel({
   setting,
@@ -60,6 +61,7 @@ function RangeInputWithLabel({
 }
 
 export function AIPlugins() {
+  const { t } = useI18n();
   const {
     data: aistats,
     isLoading,
@@ -75,7 +77,7 @@ export function AIPlugins() {
   ) => {
     try {
       await updateAISettings(algorithm_id, algorithm_config);
-      showSuccessToast("Settings updated successfully!");
+      showSuccessToast(t("ai.updatedSuccess"));
       refetchAIStats();
     } catch (error) {
       showErrorToast(error);
@@ -86,9 +88,9 @@ export function AIPlugins() {
     <main className="flex flex-col gap-6">
       <header className="flex justify-between items-center">
         <div>
-          <PageTitle>AI Plugins</PageTitle>
+          <PageTitle>{t("ai.title")}</PageTitle>
           <PageSubtitle>
-            For correlation, summarization, and enrichment
+            {t("ai.subtitle")}
           </PageSubtitle>
         </div>
       </header>
@@ -97,7 +99,7 @@ export function AIPlugins() {
           <div>
             <div className="grid grid-cols-1 gap-4">
               {isLoading ? (
-                <KeepLoader loadingText="Loading algorithms and their settings..." />
+                <KeepLoader loadingText={t("ai.loadingText")} />
               ) : null}
               {aistats?.algorithm_configs?.length === 0 && (
                 <div className="flex flex-row">
@@ -109,7 +111,7 @@ export function AIPlugins() {
                     className="mr-4 rounded-lg"
                   />
                   <div>
-                    <Title>No AI enabled for this tenant</Title>
+                    <Title>{t("ai.noAiTitle")}</Title>
                     <p className="pt-2">
                       AI plugins can correlate, enrich, or summarize your alerts
                       and incidents by leveraging the the context within Keep
@@ -128,7 +130,7 @@ export function AIPlugins() {
                         href="https://www.keephq.dev/meet-keep"
                         className="text-orange-500 underline"
                       >
-                        Talk to us to get access!
+                        {t("ai.noAiCta")}
                       </a>
                     </p>
                   </div>
