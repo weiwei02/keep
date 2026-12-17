@@ -1,0 +1,63 @@
+export const en = {
+  common: {
+    close: "Close",
+    apply: "Apply",
+    cancel: "Cancel",
+    save: "Save",
+    delete: "Delete",
+    search: "Search",
+    loading: "Loading...",
+    beta: "Beta",
+    version: "Version",
+    build: "Build",
+    language: "Language",
+    light: "Light",
+    dark: "Dark",
+    system: "System",
+  },
+  nav: {
+    incidents: "Incidents",
+    incidentsSection: "INCIDENTS",
+    alerts: "Alerts",
+    feed: "Feed",
+    noiseReduction: "NOISE REDUCTION",
+    deduplication: "Deduplication",
+    correlations: "Correlations",
+    workflows: "Workflows",
+    serviceTopology: "Service Topology",
+    mapping: "Mapping",
+    extraction: "Extraction",
+    maintenanceWindows: "Maintenance Windows",
+    aiPlugins: "AI Plugins",
+    aiIterated: "AI iterated 🎉",
+    dashboards: "Dashboards",
+    dashboardsEmpty: "Dashboards will appear here when saved.",
+    addDashboard: "Add Dashboard",
+    myDashboard: "My Dashboard",
+    deleteDashboardConfirm: "You are about to delete this dashboard. Are you sure?",
+    selectTagsTitle: "Select tags to watch",
+    selectTagsCallout: "Customize your presets list by watching specific tags.",
+    selectTagsPlaceholder: "Select or create tags",
+    closeModal: "Close Modal",
+    applyTags: "Apply Tags",
+    providers: "Providers",
+    settings: "Settings",
+    changePassword: "Change Password",
+    signOut: "Sign out",
+    slack: "Slack",
+    docs: "Docs",
+  },
+  incidents: {
+    title: "Incidents",
+    subtitle: "Group alerts into incidents",
+    createIncident: "Create Incident",
+    addIncident: "Add Incident",
+    predictionsTitle: "Incident Predictions",
+  },
+} as const;
+
+type DeepString<T> = {
+  [K in keyof T]: T[K] extends string ? string : DeepString<T[K]>;
+};
+
+export type Messages = DeepString<typeof en>;

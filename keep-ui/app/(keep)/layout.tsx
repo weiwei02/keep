@@ -14,6 +14,7 @@ import "@/app/globals.css";
 import "react-toastify/dist/ReactToastify.css";
 import { PostHogPageView } from "@/shared/ui/PostHogPageView";
 import { WorkflowModalProvider } from "@/features/workflows/manual-run-workflow";
+import { I18nProvider } from "@/shared/lib/i18n";
 
 // If loading a variable font, you don't need to specify the font weight
 const mulish = Mulish({
@@ -30,13 +31,14 @@ export default async function RootLayout({ children }: RootLayoutProps) {
   const session = await auth();
 
   return (
-    <html lang="en" className={`bg-gray-50 ${mulish.className}`}>
+    <html lang="en" suppressHydrationWarning className={`bg-gray-50 ${mulish.className}`}>
       <body className="h-screen flex flex-col lg:grid lg:grid-cols-[192px_30px_auto] xl:grid-cols-[220px_30px_auto] 2xl:grid-cols-[250px_30px_auto] lg:grid-rows-1 lg:has-[aside[data-minimized='true']]:grid-cols-[0px_30px_auto]">
         {/* ThemeScript must be the first thing to avoid flickering */}
         <ThemeScript />
         <ConfigProvider config={config}>
           <PHProvider>
-            <NextAuthProvider session={session}>
+            <I18nProvider>
+              <NextAuthProvider session={session}>
               <TopologyPollingContextProvider>
                 <WorkflowModalProvider>
                   {/* @ts-ignore-error Server Component */}
@@ -62,6 +64,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
                 </WorkflowModalProvider>
               </TopologyPollingContextProvider>
             </NextAuthProvider>
+            </I18nProvider>
           </PHProvider>
         </ConfigProvider>
         <WatchUpdateTheme />
