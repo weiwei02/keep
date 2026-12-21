@@ -15,6 +15,7 @@ import { AlertChangeStatusModal } from "@/features/alerts/alert-change-status";
 import { EnrichAlertSidePanel } from "@/features/alerts/enrich-alert";
 import { FacetDto } from "@/features/filter";
 import { useApi } from "@/shared/lib/hooks/useApi";
+import { useI18n } from "@/shared/lib/i18n";
 import { KeepLoader, showErrorToast } from "@/shared/ui";
 import NotFound from "@/app/(keep)/not-found";
 import AlertTableTabPanelServerSide from "./alert-table-tab-panel-server-side";
@@ -45,6 +46,7 @@ type AlertsProps = {
 
 export default function Alerts({ presetName, initialFacets }: AlertsProps) {
   const api = useApi();
+  const { t } = useI18n();
   const [alertsQueryState, setAlertsQueryState] = useState<
     AlertsQuery | undefined
   >();
@@ -125,7 +127,7 @@ export default function Alerts({ presetName, initialFacets }: AlertsProps) {
         setEnrichAlertModal(alert);
         setIsEnrichSidebarOpen(true);
       } else if (!resolvedFingerprintRef.current) {
-        showErrorToast(null, "Alert fingerprint not found");
+        showErrorToast(null, t("alerts.sidebar.noFingerprint"));
         resetUrlAfterModal();
       }
     } else if (fingerprint && dataSettled) {
@@ -134,7 +136,7 @@ export default function Alerts({ presetName, initialFacets }: AlertsProps) {
         resolvedFingerprintRef.current = fingerprint;
         setViewAlertModal(alert);
       } else if (!resolvedFingerprintRef.current) {
-        showErrorToast(null, "Alert fingerprint not found");
+        showErrorToast(null, t("alerts.sidebar.noFingerprint"));
         resetUrlAfterModal();
       }
     } else if (alerts && !alertsLoading) {

@@ -13,6 +13,7 @@ import {
 } from "./alert-table-facet-dynamic";
 import { PlusIcon } from "@heroicons/react/24/outline";
 import { usePathname } from "next/navigation";
+import { useI18n } from "@/shared/lib/i18n";
 
 export const AlertFacets: React.FC<AlertFacetsProps> = ({
   alerts,
@@ -25,6 +26,7 @@ export const AlertFacets: React.FC<AlertFacetsProps> = ({
   table,
   showSkeleton,
 }) => {
+  const { t } = useI18n();
   const pathname = usePathname();
   const timeRangeFilter = table
     .getState()
@@ -196,7 +198,7 @@ export const AlertFacets: React.FC<AlertFacetsProps> = ({
           className="w-full mt-2 px-2 py-1 text-sm text-gray-600 hover:bg-gray-100 rounded flex items-center gap-2"
         >
           <PlusIcon className="h-4 w-4" />
-          Add Facet
+          {t("alerts.addFacet")}
         </button>
         <Facet
           name="Severity"

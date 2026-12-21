@@ -158,6 +158,7 @@ export function AlertsTableBody({
                   key={cell.id}
                   data-column-id={cell.column.id}
                   className={clsx(
+                    (cell.column.id === "description" || cell.column.id === "alertMenu") && "hidden lg:table-cell",
                     getCellClassName(
                       cell,
                       className,

@@ -12,6 +12,7 @@ import { AlertDto } from "@/entities/alerts/model";
 import { Table } from "@tanstack/react-table";
 import { useAlerts } from "@/entities/alerts/model/useAlerts";
 import { Select } from "@/shared/ui";
+import { useI18n } from "@/shared/lib/i18n";
 
 interface Props {
   presetName: string;
@@ -39,6 +40,7 @@ export default function AlertPagination({
   table,
   isRefreshAllowed,
 }: Props) {
+  const { t } = useI18n();
   const { usePresetAlerts } = useAlerts();
   // TODO: adopt usePresetAlertsRevalidation() strategy instead
   const { mutate, isLoading: isValidating } = usePresetAlerts(presetName);
@@ -51,7 +53,7 @@ export default function AlertPagination({
       <Text>
         {pageCount ? (
           <>
-            Showing {pageCount === 0 ? 0 : pageIndex + 1} of {pageCount}
+            {t("pagination.showing", { page: pageCount === 0 ? 0 : pageIndex + 1, pages: pageCount })}
           </>
         ) : null}
       </Text>
@@ -119,7 +121,7 @@ export default function AlertPagination({
             disabled={isValidating}
             loading={isValidating}
             onClick={async () => await mutate()}
-            title="Refresh"
+            title={t("pagination.refresh")}
           />
         )}
       </div>

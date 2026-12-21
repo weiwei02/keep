@@ -145,7 +145,7 @@ export function useI18n(): I18nContextValue {
     return {
       locale: DEFAULT_LOCALE,
       setLocale: () => {},
-      t: (key) => resolveMessage(en, key) ?? key,
+      t: (key) => resolveMessage(MESSAGES_MAP[DEFAULT_LOCALE], key) ?? resolveMessage(en, key) ?? key,
     };
   }
   return ctx;

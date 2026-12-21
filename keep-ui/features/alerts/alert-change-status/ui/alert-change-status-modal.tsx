@@ -12,6 +12,7 @@ import {
 import { useAlerts } from "@/entities/alerts/model/useAlerts";
 import { useApi } from "@/shared/lib/hooks/useApi";
 import { Select, showErrorToast, Tooltip } from "@/shared/ui";
+import { useI18n, localizeStatus } from "@/shared/lib/i18n";
 
 import { useRevalidateMultiple } from "@/shared/lib/state-utils";
 import dynamic from "next/dynamic";
@@ -40,6 +41,7 @@ export function AlertChangeStatusModal({
   presetName,
 }: Props) {
   const api = useApi();
+  const { t, locale } = useI18n();
   const [disposeOnNewAlert, setDisposeOnNewAlert] = useState(true);
   const [selectedStatus, setSelectedStatus] = useState<Status | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -62,7 +64,7 @@ export function AlertChangeStatusModal({
       label: (
         <div className="flex items-center">
           {statusIcons[status]}
-          <span>{status.charAt(0).toUpperCase() + status.slice(1)}</span>
+          <span>{localizeStatus(status, locale)}</span>
         </div>
       ),
     }));
@@ -76,7 +78,7 @@ export function AlertChangeStatusModal({
 
   const handleChangeStatus = async () => {
     if (!selectedStatus) {
-      showErrorToast(new Error("Please select a new status."));
+      showErrorToast(new Error(t("alerts.modals.selectStatusError")));
       return;
     }
     if (Array.isArray(alert)) {
@@ -141,12 +143,12 @@ export function AlertChangeStatusModal({
         }
       );
 
-      toast.success("Alert(s) status changed successfully!");
+      toast.success(t("alerts.modals.statusChanged"));
       clearAndClose();
       await alertsMutator();
       await presetsMutator();
     } catch (error) {
-      showErrorToast(error, "Failed to change alert(s) status.");
+      showErrorToast(error, t("alerts.modals.statusChangeFailed"));
     } finally {
       setIsSubmitting(false);
     }
@@ -155,13 +157,13 @@ export function AlertChangeStatusModal({
   if (!Array.isArray(alert)) {
     return (
       <Modal onClose={handleClose} isOpen={!!alert} className="!max-w-none !w-auto inline-block whitespace-nowrap overflow-visible">
-        <Title className="text-lg font-semibold">Change Alert Status</Title>
+        <Title className="text-lg font-semibold">{t("alerts.modals.changeStatusTitle")}</Title>
         <div className="border-t border-gray-200 my-4" />
         <div className="flex mt-2.5 inline-flex items-center">
           <Subtitle
             className="flex items-center bold"
           >
-            New status:
+            {t("alerts.modals.newStatus")}
           </Subtitle>
           <Select
             options={statusOptions}
@@ -169,7 +171,7 @@ export function AlertChangeStatusModal({
               (option) => option.value === selectedStatus
             )}
             onChange={(option) => setSelectedStatus(option?.value || null)}
-            placeholder="Select new status"
+            placeholder={t("alerts.modals.selectNewStatus")}
             className="ml-2"
             styles={{
               control: (base) => ({
@@ -184,19 +186,19 @@ export function AlertChangeStatusModal({
             className="ml-4"
             size="xs"
             onClick={() => setDisposeOnNewAlert(!disposeOnNewAlert)}
-            tooltip={disposeOnNewAlert ? "Dispose the status when a new alert comes in." : "Keep the status when a new alert comes in."}
+            tooltip={disposeOnNewAlert ? t("alerts.modals.disposeTooltip") : t("alerts.modals.keepTooltip")}
           >
-            {disposeOnNewAlert ? "Disposing on new alerts" : "Keeping on new alerts"}
+            {disposeOnNewAlert ? t("alerts.modals.disposing") : t("alerts.modals.keeping")}
           </Button>
         </div>
         <div className="mt-4">
-          <Subtitle >Add Note</Subtitle>
+          <Subtitle>{t("alerts.modals.addNote")}</Subtitle>
           <div className="mt-4 border border-gray-200 rounded-lg overflow-hidden">
             <ReactQuill
               value={noteContent}
               onChange={(value: string) => setNoteContent(value)}
               theme="snow"
-              placeholder="Add the reason for status change here..."
+              placeholder={t("alerts.modals.statusNotePlaceholder")}
             />
           </div>
         </div>
@@ -207,7 +209,7 @@ export function AlertChangeStatusModal({
             variant="secondary"
             disabled={isSubmitting}
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             onClick={handleChangeStatus}
@@ -215,7 +217,7 @@ export function AlertChangeStatusModal({
             loading={isSubmitting}
             disabled={isSubmitting}
           >
-            Change Status
+            {t("alerts.modals.changeStatusBtn")}
           </Button>
         </div>
       </Modal>
@@ -223,13 +225,13 @@ export function AlertChangeStatusModal({
   } else {
     return (
       <Modal onClose={handleClose} isOpen={!!alert} className="!max-w-none !w-auto inline-block whitespace-nowrap overflow-visible">
-        <Title className="text-lg font-semibold">Change Alerts Status - Alert(s) selected: {Array.isArray(alert) ? alert.length : 1}</Title>
+        <Title className="text-lg font-semibold">{t("alerts.modals.changeStatusBatchTitle", { count: Array.isArray(alert) ? alert.length : 1 })}</Title>
         <div className="border-t border-gray-200 my-4" />
         <div className="flex mt-2.5 inline-flex items-center">
           <Subtitle
             className="flex items-center bold"
           >
-            New status:
+            {t("alerts.modals.newStatus")}
           </Subtitle>
           <Select
             options={statusOptions}
@@ -237,7 +239,7 @@ export function AlertChangeStatusModal({
               (option) => option.value === selectedStatus
             )}
             onChange={(option) => setSelectedStatus(option?.value || null)}
-            placeholder="Select new status"
+            placeholder={t("alerts.modals.selectNewStatus")}
             className="ml-2"
             styles={{
               control: (base) => ({
@@ -252,19 +254,19 @@ export function AlertChangeStatusModal({
             className="ml-4"
             size="xs"
             onClick={() => setDisposeOnNewAlert(!disposeOnNewAlert)}
-            tooltip={disposeOnNewAlert ? "Dispose the status when a new alert comes in." : "Keep the status when a new alert comes in."}
+            tooltip={disposeOnNewAlert ? t("alerts.modals.disposeTooltip") : t("alerts.modals.keepTooltip")}
           >
-            {disposeOnNewAlert ? "Disposing on new alerts" : "Keeping on new alerts"}
+            {disposeOnNewAlert ? t("alerts.modals.disposing") : t("alerts.modals.keeping")}
           </Button>
         </div>
         <div className="mt-4">
-          <Subtitle >Add Note</Subtitle>
+          <Subtitle>{t("alerts.modals.addNote")}</Subtitle>
           <div className="mt-4 border border-gray-200 rounded-lg overflow-hidden">
             <ReactQuill
               value={noteContent}
               onChange={(value: string) => setNoteContent(value)}
               theme="snow"
-              placeholder="Add the reason for status change here..."
+              placeholder={t("alerts.modals.statusNotePlaceholder")}
             />
           </div>
         </div>
@@ -275,7 +277,7 @@ export function AlertChangeStatusModal({
             variant="secondary"
             disabled={isSubmitting}
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             onClick={handleChangeStatusBatch}
@@ -283,7 +285,7 @@ export function AlertChangeStatusModal({
             loading={isSubmitting}
             disabled={isSubmitting}
           >
-            Change Status
+            {t("alerts.modals.changeStatusBtn")}
           </Button>
         </div>
       </Modal>

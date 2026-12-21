@@ -9,6 +9,8 @@ import { FacetDto, FacetOptionDto } from "./models";
 import { TrashIcon } from "@heroicons/react/24/outline";
 import { useExistingFacetsPanelStore } from "./store";
 import { isLazyFacet, stringToValue, valueToString } from "./store/utils";
+import { useI18n } from "@/shared/lib/i18n";
+import { localizeFacetName } from "@/shared/lib/i18n/alert-display";
 
 export interface FacetProps {
   facet: FacetDto;
@@ -26,6 +28,7 @@ export const Facet: React.FC<FacetProps> = ({
   onLoadOptions,
   onDelete,
 }) => {
+  const { t, locale } = useI18n();
   const pathname = usePathname();
   // Get preset name from URL
   const presetName = pathname?.split("/").pop() || "default";
@@ -263,7 +266,7 @@ export const Facet: React.FC<FacetProps> = ({
     if (!optionsToRender.length) {
       return (
         <div className="px-2 py-1 text-sm text-gray-500 italic">
-          No matching values found
+          {t("alerts.noMatchingValues")}
         </div>
       );
     }
@@ -282,7 +285,7 @@ export const Facet: React.FC<FacetProps> = ({
         <div className="flex items-center space-x-2">
           <Icon className="size-5 -m-0.5 text-gray-600" />
           {isLoading && <Skeleton containerClassName="h-4 w-20" />}
-          {!isLoading && <Title className="text-sm">{facet.name}</Title>}
+          {!isLoading && <Title className="text-sm">{localizeFacetName(facet.name, locale)}</Title>}
         </div>
         {!facet.is_static && (
           <button
@@ -305,7 +308,7 @@ export const Facet: React.FC<FacetProps> = ({
             <div className="px-2 mb-1">
               <input
                 type="text"
-                placeholder="Filter values..."
+                placeholder={t("alerts.filterValues")}
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
                 className="w-full px-2 py-1 text-sm border border-gray-300 rounded"

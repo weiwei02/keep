@@ -6,6 +6,7 @@ import { Button } from "@tremor/react";
 import { AlertDto } from "@/entities/alerts/model";
 import Modal from "@/components/ui/Modal";
 import { useApi } from "@/shared/lib/hooks/useApi";
+import { useI18n } from "@/shared/lib/i18n";
 import { showErrorToast } from "@/shared/ui";
 import dynamic from "next/dynamic";
 
@@ -23,6 +24,7 @@ export const AlertNoteModal = ({
   readOnly = false,
 }: AlertNoteModalProps) => {
   const api = useApi();
+  const { t } = useI18n();
   const [noteContent, setNoteContent] = useState<string>("");
 
   useEffect(() => {
@@ -71,7 +73,7 @@ export const AlertNoteModal = ({
 
       handleNoteClose();
     } catch (error) {
-      showErrorToast(error, "Failed to save note");
+      showErrorToast(error, t("alerts.modals.noteFailed"));
     }
   };
 
@@ -88,7 +90,7 @@ export const AlertNoteModal = ({
       isOpen={isOpen}
       onClose={handleClose}
       beforeTitle={alert?.name}
-      title="Add Note"
+      title={t("alerts.modals.noteTitle")}
     >
       <div className="mt-4 border border-gray-200 rounded-lg overflow-hidden">
         {/* WYSIWYG editor */}
@@ -96,7 +98,7 @@ export const AlertNoteModal = ({
           value={noteContent}
           onChange={(value: string) => setNoteContent(value)}
           theme="snow" // Use the Snow theme
-          placeholder="Add your note here..."
+          placeholder={t("alerts.modals.notePlaceholder")}
           modules={readOnly ? { toolbar: [] } : modules}
           readOnly={readOnly}
           formats={formats} // Add formats
@@ -108,14 +110,14 @@ export const AlertNoteModal = ({
           variant="secondary"
           color="orange"
         >
-          {readOnly ? "Close" : "Cancel"}
+          {readOnly ? t("common.close") : t("common.cancel")}
         </Button>
         {!readOnly && (
           <Button // Use Tremor button for Save
             onClick={saveNote}
             color="orange"
           >
-            Save
+            {t("common.save")}
           </Button>
         )}
       </div>

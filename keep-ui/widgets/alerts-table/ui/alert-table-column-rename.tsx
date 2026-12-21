@@ -3,6 +3,7 @@ import { CheckIcon, PencilIcon } from "@heroicons/react/24/outline";
 import { TextInput, Button } from "@tremor/react";
 
 import { startCase } from "lodash";
+import { useI18n } from "@/shared/lib/i18n";
 
 // Type definition for column rename mapping
 export type ColumnRenameMapping = Record<string, string>;
@@ -29,6 +30,7 @@ export const ColumnRenameSubMenu = ({
       .join(" ");
   };
 
+  const { t } = useI18n();
   const originalName = getOriginalName();
   const [newName, setNewName] = useState(
     columnRenameMapping[columnId] || originalName
@@ -80,7 +82,7 @@ export const ColumnRenameSubMenu = ({
     <DropdownMenu.Menu
       icon={PencilIcon}
       label={
-        columnRenameMapping[columnId] ? "Edit column name" : "Rename column"
+        columnRenameMapping[columnId] ? t("alerts.table.editColumnName") : t("alerts.table.renameColumn")
       }
       nested={true}
       iconClassName="text-gray-900 group-hover:text-orange-500"
@@ -88,8 +90,8 @@ export const ColumnRenameSubMenu = ({
       <div className="px-3 py-2" onClick={stopPropagation}>
         <div className="mb-1 text-xs border-orange-500 text-gray-500">
           {columnRenameMapping[columnId]
-            ? "Edit column name:"
-            : "Enter new column name:"}
+            ? `${t("alerts.table.editColumnName")}:`
+            : t("alerts.table.enterNewColumnName")}
         </div>
         <div className="flex items-center">
           <TextInput
@@ -118,7 +120,7 @@ export const ColumnRenameSubMenu = ({
             size="xs"
             color="orange"
           >
-            Save
+            {t("common.save")}
           </Button>
         </div>
       </div>
@@ -148,7 +150,7 @@ export const createColumnRenameMenuItems = (
       {hasCustomName && (
         <DropdownMenu.Item
           icon={CheckIcon}
-          label="Reset to original name"
+          label={typeof document !== "undefined" && (document.documentElement.lang || "").toLowerCase().startsWith("zh") ? "恢复默认列名" : "Reset to original name"}
           onClick={() => {
             const updatedMapping = { ...columnRenameMapping };
             delete updatedMapping[columnId];

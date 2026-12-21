@@ -11,6 +11,7 @@ import { type editor } from "monaco-editor";
 import "./ViewAlertModal.css";
 import { DOCS_CLIPBOARD_COPY_ERROR_PATH } from "@/shared/constants";
 import { useConfig } from "@/utils/hooks/useConfig";
+import { useI18n } from "@/shared/lib/i18n";
 import { Link } from "@/components/ui/Link";
 interface ViewAlertModalProps {
   alert: AlertDto | null | undefined;
@@ -58,6 +59,7 @@ export const ViewAlertModal: React.FC<ViewAlertModalProps> = ({
   mutate,
 }) => {
   const isOpen = !!alert;
+  const { t } = useI18n();
   const [showHighlightedOnly, setShowHighlightedOnly] = useState(false);
   const [isEditable, setIsEditable] = useState(false);
   const [editorValue, setEditorValue] = useState("");
@@ -277,7 +279,7 @@ export const ViewAlertModal: React.FC<ViewAlertModalProps> = ({
     if (!isEditable) {
       const editorDomNode = editor.getDomNode();
       if (editorDomNode) {
-        editorDomNode.setAttribute("title", "Click the unlock button to edit");
+        editorDomNode.setAttribute("title", t("alerts.modals.unlockToEdit"));
       }
     }
 
@@ -419,7 +421,7 @@ export const ViewAlertModal: React.FC<ViewAlertModalProps> = ({
               ),
               options: {
                 inlineClassName: "read-only-field",
-                hoverMessage: { value: "This field cannot be edited" },
+                hoverMessage: { value: t("alerts.modals.cannotEdit") },
                 stickiness:
                   monaco.editor.TrackedRangeStickiness
                     .NeverGrowsWhenTypingAtEdges,
@@ -578,7 +580,7 @@ export const ViewAlertModal: React.FC<ViewAlertModalProps> = ({
         });
       }
 
-      toast.success("Alert updated successfully!");
+      toast.success(t("alerts.modals.updateSuccess"));
 
       // Update local state
       setOriginalValue(editorValue);
@@ -587,7 +589,7 @@ export const ViewAlertModal: React.FC<ViewAlertModalProps> = ({
       // Refresh the data
       await mutate();
     } catch (error) {
-      showErrorToast(error, "Failed to update alert");
+      showErrorToast(error, t("alerts.modals.updateFailed"));
     }
   };
 
@@ -610,7 +612,7 @@ export const ViewAlertModal: React.FC<ViewAlertModalProps> = ({
     if (alert) {
       try {
         await navigator.clipboard.writeText(editorValue);
-        showSuccessToast("Alert copied to clipboard");
+        showSuccessToast(t("alerts.modals.alertCopied"));
       } catch (err) {
         showErrorToast(
           err,
@@ -696,7 +698,7 @@ export const ViewAlertModal: React.FC<ViewAlertModalProps> = ({
                 isEditable ? "text-gray-400" : "text-gray-500"
               }`}
             >
-              <Text>Enriched Fields Only</Text>
+              <Text>{t("alerts.modals.enrichedOnly")}</Text>
             </label>
           </div>
           <Button
@@ -704,7 +706,7 @@ export const ViewAlertModal: React.FC<ViewAlertModalProps> = ({
             color="orange"
             icon={Save}
             disabled={!hasChanges || validationErrors.length > 0}
-            title={!hasChanges ? "No changes in the alert payload" : ""}
+            title={!hasChanges ? t("alerts.modals.noChanges") : ""}
           ></Button>
           <Button
             onClick={handleCopy}
@@ -724,7 +726,7 @@ export const ViewAlertModal: React.FC<ViewAlertModalProps> = ({
       {isEditable && (
         <Callout
           className="mb-4"
-          title="Edit with caution"
+          title={t("alerts.modals.editCaution")}
           color="orange"
           icon={AlertTriangle}
         >

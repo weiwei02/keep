@@ -63,6 +63,7 @@ import {
   createColumnRenameMenuItems,
   getColumnDisplayName,
 } from "@/widgets/alerts-table/ui/alert-table-column-rename";
+import { useI18n } from "@/shared/lib/i18n";
 
 interface DraggableHeaderCellProps {
   header: Header<AlertDto, unknown>;
@@ -103,6 +104,7 @@ const DraggableHeaderCell = ({
 }: DraggableHeaderCellProps) => {
   const { column, getResizeHandler } = header;
   const [rowStyle] = useAlertRowStyle();
+  const { t } = useI18n();
 
   const {
     attributes,
@@ -271,10 +273,10 @@ const DraggableHeaderCell = ({
                 className="cursor-pointer mx-1"
                 title={
                   column.getNextSortingOrder() === "asc"
-                    ? "Sort ascending"
+                    ? t("alerts.table.sortAscending")
                     : column.getNextSortingOrder() === "desc"
-                      ? "Sort descending"
-                      : "Clear sort"
+                      ? t("alerts.table.sortDescending")
+                      : t("alerts.table.clearSort")
                 }
               >
                 {column.getIsSorted() === "asc" ? (
@@ -305,12 +307,12 @@ const DraggableHeaderCell = ({
               <>
                 <DropdownMenu.Item
                   icon={BsSortAlphaDown}
-                  label="Sort ascending"
+                  label={t("alerts.table.sortAscending")}
                   onClick={() => column.toggleSorting(false)}
                 />
                 <DropdownMenu.Item
                   icon={BsSortAlphaDownAlt}
-                  label="Sort descending"
+                  label={t("alerts.table.sortDescending")}
                   onClick={() => column.toggleSorting(true)}
                 />
                 {isDateTimeColumn(column.id) &&
@@ -336,7 +338,7 @@ const DraggableHeaderCell = ({
                 {column.getCanGroup() !== false && (
                   <DropdownMenu.Item
                     icon={ArrowsUpDownIcon}
-                    label={column.getIsGrouped() ? "Ungroup" : "Group by"}
+                    label={column.getIsGrouped() ? t("alerts.table.ungroup") : t("alerts.table.groupBy")}
                     disabled={
                       !column.getIsGrouped() &&
                       table.getState().grouping.length > 0
@@ -344,7 +346,7 @@ const DraggableHeaderCell = ({
                     title={
                       !column.getIsGrouped() &&
                       table.getState().grouping.length > 0
-                        ? `Only one column can be grouped by at any single time. You should ungroup "${getGroupedColumnName()}"`
+                        ? t("alerts.table.groupOnlyOne", { column: getGroupedColumnName() || "" })
                         : undefined
                     }
                     onClick={() => {
@@ -369,23 +371,23 @@ const DraggableHeaderCell = ({
               <>
                 <DropdownMenu.Item
                   icon={ArrowLeftIcon}
-                  label="Move column left"
+                  label={t("alerts.table.moveLeft")}
                   onClick={() => moveColumn("left")}
                   disabled={isLeftmostUnpinnedColumn()}
                   title={
                     isLeftmostUnpinnedColumn()
-                      ? "This is the leftmost unpinned column"
+                      ? t("alerts.table.leftmostColumn")
                       : undefined
                   }
                 />
                 <DropdownMenu.Item
                   icon={ArrowRightIcon}
-                  label="Move column right"
+                  label={t("alerts.table.moveRight")}
                   onClick={() => moveColumn("right")}
                   disabled={isRightmostColumn()}
                   title={
                     isRightmostColumn()
-                      ? "This is the rightmost column"
+                      ? t("alerts.table.rightmostColumn")
                       : undefined
                   }
                 />
@@ -393,7 +395,7 @@ const DraggableHeaderCell = ({
             )}
             <DropdownMenu.Item
               icon={XMarkIcon}
-              label="Remove column"
+              label={t("alerts.table.removeColumn")}
               onClick={() =>
                 handleColumnVisibilityChange(header.column.id, false)
               }
@@ -542,7 +544,10 @@ export default function AlertsTableHeaders({
                     presetName={presetName}
                     className={clsx(
                       className,
-                      header.column.id === "name" && "px-0"
+                      header.column.id === "name" && "px-0",
+                      (header.column.id === "description" ||
+                        header.column.id === "alertMenu") &&
+                        "hidden lg:table-cell"
                     )}
                     style={style}
                     columnTimeFormats={columnTimeFormats}

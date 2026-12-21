@@ -11,6 +11,7 @@ import "react-loading-skeleton/dist/skeleton.css";
 import clsx from "clsx";
 import { FacetStoreProvider, useFacetsConfig, useNewFacetStore } from "./store";
 import { useStore } from "zustand";
+import { useI18n } from "@/shared/lib/i18n";
 
 export interface FacetsPanelProps {
   panelId: string;
@@ -54,6 +55,7 @@ export const FacetsPanel: React.FC<FacetsPanelProps> = ({
   onLoadFacetOptions = undefined,
   onReloadFacetOptions = undefined,
 }) => {
+  const { t } = useI18n();
   const facetOptionsRef = useRef<Record<string, FacetOptionDto[]>>(facetOptions);
   facetOptionsRef.current = facetOptions;
   const onCelChangeRef = useRef(onCelChange);
@@ -104,7 +106,7 @@ export const FacetsPanel: React.FC<FacetsPanelProps> = ({
   return (
     <section
       id={`${panelId}-facets`}
-      className={clsx("w-48 lg:w-56", className)}
+      className={clsx("w-full lg:w-48 xl:w-56", className)}
       data-testid="facets-panel"
     >
       <div className="space-y-2">
@@ -115,14 +117,14 @@ export const FacetsPanel: React.FC<FacetsPanelProps> = ({
             className="p-1 pr-2 text-sm text-gray-600 hover:bg-gray-100 rounded flex items-center gap-1"
           >
             <PlusIcon className="h-4 w-4" />
-            Add Facet
+            {t("alerts.addFacet")}
           </button>
           <button
             onClick={() => clearFilters()}
             className="p-1 pr-2 text-sm text-gray-600 hover:bg-gray-100 rounded flex items-center gap-1"
           >
             <XMarkIcon className="h-4 w-4" />
-            Reset
+            {t("alerts.resetFacets")}
           </button>
         </div>
         <FacetStoreProvider store={store}>

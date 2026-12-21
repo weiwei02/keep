@@ -9,6 +9,13 @@ import { Button } from "@tremor/react";
 import { ClipboardDocumentIcon } from "@heroicons/react/24/outline";
 import { QuestionMarkCircleIcon } from "@heroicons/react/20/solid";
 import { Tooltip } from "@/shared/ui";
+import {
+  useI18n,
+  buildAlertDescriptionMarkdown,
+  formatAlertMessage,
+  localizeFieldName,
+  localizeFacetName,
+} from "@/shared/lib/i18n";
 
 /**
  * Get a nested value from an object using dot notation path
@@ -81,6 +88,181 @@ export interface AlertSidebarFieldConfig {
   render: (props: AlertSidebarFieldRendererProps) => ReactNode;
 }
 
+function SidebarServiceField({ alert }: { alert: AlertDto }) {
+  const { t, locale } = useI18n();
+  return (
+    <p>
+      <FieldHeader>{t("alerts.sidebar.service")}</FieldHeader>
+      <Badge size="sm" color="gray">
+        {localizeFacetName(alert.service || "", locale)}
+      </Badge>
+    </p>
+  );
+}
+
+function SidebarSourceField({
+  alert,
+  providerName,
+}: {
+  alert: AlertDto;
+  providerName?: string;
+}) {
+  const { t } = useI18n();
+  const source = alert.source?.[0];
+  const label =
+    providerName ||
+    (source?.toLowerCase() === "tencent-cls" ? "腾讯云 CLS" : source || "-");
+  return (
+    <p>
+      <FieldHeader>{t("alerts.sidebar.source")}</FieldHeader>
+      {source && (
+        <DynamicImageProviderIcon
+          src={`/icons/${source}-icon.png`}
+          alt={source}
+          providerType={source}
+          width={24}
+          height={24}
+          className="inline-block w-6 h-6 mr-2"
+        />
+      )}
+      <span>{label}</span>
+    </p>
+  );
+}
+
+function SidebarDescriptionField({ alert }: { alert: AlertDto }) {
+  const { t, locale } = useI18n();
+  const content = buildAlertDescriptionMarkdown(alert as any, locale);
+  return (
+    <div>
+      <FieldHeader>{t("alerts.sidebar.description")}</FieldHeader>
+      <FormattedContent content={content} format="markdown" className="text-sm" />
+    </div>
+  );
+}
+
+function SidebarMessageField({ alert }: { alert: AlertDto }) {
+  const { t, locale } = useI18n();
+  const readable = formatAlertMessage(alert as any, locale);
+  return (
+    <div>
+      <FieldHeader>{t("alerts.sidebar.rawMessage")}</FieldHeader>
+      <details>
+        <summary className="cursor-pointer text-xs text-gray-500">
+          {t("alerts.sidebar.expandRaw")}
+        </summary>
+        <p className="mt-2 whitespace-pre-wrap break-words text-xs text-gray-600">
+          {readable}
+        </p>
+      </details>
+    </div>
+  );
+}
+
+function SidebarFingerprintField({
+  alert,
+  config,
+  handleCopyFingerprint,
+}: AlertSidebarFieldRendererProps) {
+  const { t } = useI18n();
+  return (
+    <p>
+      <FieldHeader className="flex items-center gap-1">
+        {t("alerts.sidebar.fingerprint")}
+        <Tooltip
+          content={
+            <>
+              {t("alerts.sidebar.fingerprintHelp")}{" "}
+              <Link
+                href={`${
+                  config?.KEEP_DOCS_URL || "https://docs.keephq.dev"
+                }/overview/fingerprints`}
+                className="text-white"
+              >
+                {t("alerts.sidebar.fingerprintDocs")}
+              </Link>
+            </>
+          }
+          className="z-[100]"
+        >
+          <QuestionMarkCircleIcon className="w-4 h-4" />
+        </Tooltip>
+      </FieldHeader>
+      <div className="flex items-center gap-2">
+        <span className="truncate max-w-[calc(100%-40px)] inline-block">
+          {alert.fingerprint}
+        </span>
+        {handleCopyFingerprint && (
+          <Button
+            icon={ClipboardDocumentIcon}
+            size="xs"
+            color="orange"
+            variant="light"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              handleCopyFingerprint(alert.fingerprint);
+            }}
+            tooltip={t("alerts.sidebar.copyFingerprint")}
+          />
+        )}
+      </div>
+    </p>
+  );
+}
+
+function SidebarUrlField({
+  alert,
+  handleCopyUrl,
+}: AlertSidebarFieldRendererProps) {
+  const { t } = useI18n();
+  return (
+    <p>
+      <FieldHeader>{t("alerts.sidebar.url")}</FieldHeader>
+      <div className="flex items-center gap-2">
+        <Link
+          href={alert.url!}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue-600 hover:underline truncate max-w-[calc(100%-40px)] inline-block"
+        >
+          {alert.url}
+        </Link>
+        {handleCopyUrl && (
+          <Button
+            icon={ClipboardDocumentIcon}
+            size="xs"
+            color="orange"
+            variant="light"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              handleCopyUrl(alert.url);
+            }}
+            tooltip={t("alerts.sidebar.copyUrl")}
+          />
+        )}
+      </div>
+    </p>
+  );
+}
+
+function SidebarLabelsField({ alert }: { alert: AlertDto }) {
+  const { t, locale } = useI18n();
+  return (
+    <div>
+      <FieldHeader>{t("alerts.sidebar.labels")}</FieldHeader>
+      <div className="flex flex-wrap gap-1">
+        {Object.entries(alert.labels ?? {}).map(([key, value]) => (
+          <Badge key={key} size="sm" color="gray">
+            {`${localizeFieldName(key, locale)}=${typeof value === "object" ? JSON.stringify(value) : localizeFacetName(String(value), locale)}`}
+          </Badge>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export const alertSidebarFieldsConfig: Record<
   AlertSidebarFieldName,
   AlertSidebarFieldConfig
@@ -88,170 +270,55 @@ export const alertSidebarFieldsConfig: Record<
   service: {
     name: "service",
     shouldRender: (alert) => !!alert.service,
-    render: ({ alert }) => (
-      <p>
-        <FieldHeader>Service</FieldHeader>
-        <Badge size="sm" color="gray">
-          {alert.service}
-        </Badge>
-      </p>
-    ),
+    render: ({ alert }) => <SidebarServiceField alert={alert} />,
   },
   source: {
     name: "source",
     shouldRender: (alert) => !!alert.source && alert.source.length > 0,
     render: ({ alert, providerName }) => (
-      <p>
-        <FieldHeader>Source</FieldHeader>
-        <DynamicImageProviderIcon
-          src={`/icons/${alert.source![0]}-icon.png`}
-          alt={alert.source![0]}
-          providerType={alert.source![0]}
-          width={24}
-          height={24}
-          className="inline-block w-6 h-6 mr-2"
-        />
-        <span>{providerName}</span>
-      </p>
+      <SidebarSourceField alert={alert} providerName={providerName} />
     ),
   },
   description: {
     name: "description",
-    shouldRender: (alert) => !!alert.description,
-    render: ({ alert }) => (
-      <p>
-        <FieldHeader>Description</FieldHeader>
-        <FormattedContent
-          content={alert.description}
-          format={alert.description_format}
-        />
-      </p>
-    ),
+    shouldRender: () => true,
+    render: ({ alert }) => <SidebarDescriptionField alert={alert} />,
   },
   message: {
     name: "message",
     shouldRender: (alert) => !!alert.message,
-    render: ({ alert }) => (
-      <p>
-        <FieldHeader>Message</FieldHeader>
-        <span className="break-words">{alert.message}</span>
-      </p>
-    ),
+    render: ({ alert }) => <SidebarMessageField alert={alert} />,
   },
   fingerprint: {
     name: "fingerprint",
     shouldRender: () => true,
-    render: ({ alert, config, handleCopyFingerprint }) => (
-      <p>
-        <FieldHeader className="flex items-center gap-1">
-          Fingerprint
-          <Tooltip
-            content={
-              <>
-                Fingerprints are unique identifiers associated with alert
-                instances in Keep. Each provider declares the fields fingerprints
-                are calculated based on.{" "}
-                <Link
-                  href={`${
-                    config?.KEEP_DOCS_URL || "https://docs.keephq.dev"
-                  }/overview/fingerprints`}
-                  className="text-white"
-                >
-                  Read more about it here.
-                </Link>
-              </>
-            }
-            className="z-[100]"
-          >
-            <QuestionMarkCircleIcon className="w-4 h-4" />
-          </Tooltip>
-        </FieldHeader>
-        <div className="flex items-center gap-2">
-          <span className="truncate max-w-[calc(100%-40px)] inline-block">
-            {alert.fingerprint}
-          </span>
-          {handleCopyFingerprint && (
-            <Button
-              icon={ClipboardDocumentIcon}
-              size="xs"
-              color="orange"
-              variant="light"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                handleCopyFingerprint(alert.fingerprint);
-              }}
-              tooltip="Copy fingerprint"
-            />
-          )}
-        </div>
-      </p>
-    ),
+    render: (props) => <SidebarFingerprintField {...props} />,
   },
   url: {
     name: "url",
     shouldRender: (alert) => !!alert.url,
-    render: ({ alert, handleCopyUrl }) => (
-      <p>
-        <FieldHeader>URL</FieldHeader>
-        <div className="flex items-center gap-2">
-          <Link
-            href={alert.url!}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-blue-600 hover:underline truncate max-w-[calc(100%-40px)] inline-block"
-          >
-            {alert.url}
-          </Link>
-          {handleCopyUrl && (
-            <Button
-              icon={ClipboardDocumentIcon}
-              size="xs"
-              color="orange"
-              variant="light"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                handleCopyUrl(alert.url);
-              }}
-              tooltip="Copy URL"
-            />
-          )}
-        </div>
-      </p>
-    ),
+    render: (props) => <SidebarUrlField {...props} />,
   },
   incidents: {
     name: "incidents",
     shouldRender: (alert) => !!alert.incident_dto,
-    render: () => null, // This is rendered separately in the component
+    render: () => null,
   },
   labels: {
     name: "labels",
     shouldRender: (alert) =>
       !!alert.labels && Object.keys(alert.labels).length > 0,
-    render: ({ alert }) => (
-      <div>
-        <FieldHeader>Labels</FieldHeader>
-        <div className="flex flex-wrap gap-1">
-          {Object.entries(alert.labels ?? {}).map(([key, value]) => (
-            <Badge key={key} size="sm" color="gray">
-              {`${key}=${typeof value === "object" ? JSON.stringify(value) : String(value)}`}
-            </Badge>
-          ))}
-        </div>
-      </div>
-    ),
+    render: ({ alert }) => <SidebarLabelsField alert={alert} />,
   },
   timeline: {
     name: "timeline",
     shouldRender: () => true,
-    render: () => null, // This is rendered separately in the component
+    render: () => null,
   },
   relatedServices: {
     name: "relatedServices",
     shouldRender: () => true,
-    render: () => null, // This is rendered separately in the component
+    render: () => null,
   },
 };
 

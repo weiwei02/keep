@@ -15,6 +15,7 @@ import { useConfig } from "@/utils/hooks/useConfig";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { ChevronDoubleRightIcon } from "@heroicons/react/24/solid";
 import { AlertChangeStatusModal } from "@/features/alerts/alert-change-status/ui/alert-change-status-modal";
+import { useI18n } from "@/shared/lib/i18n";
 
 interface Props {
   selectedAlertsFingerprints: string[];
@@ -42,6 +43,7 @@ export default function AlertActions({
   const router = useRouter();
   const api = useApi();
   const { data: config } = useConfig();
+  const { t } = useI18n();
   const revalidateMultiple = useRevalidateMultiple();
   const presetsMutator = () => revalidateMultiple(["/preset"]);
   const [modalAlert, setModalAlert] = useState<AlertDto | AlertDto[] | null>(null);
@@ -57,7 +59,7 @@ export default function AlertActions({
     .rows.map((row) => row.original);
 
   async function addOrUpdatePreset() {
-    const newPresetName = prompt("Enter new preset name");
+    const newPresetName = prompt(t("presets.newPresetName"));
     if (newPresetName) {
       const distinctAlertNames = Array.from(
         new Set(selectedAlerts.map((alert) => alert.name))
@@ -78,7 +80,7 @@ export default function AlertActions({
           name: newPresetName,
           options: options,
         });
-        toast(`Preset ${newPresetName} created!`, {
+        toast(t("presets.presetCreated", { name: newPresetName }), {
           position: "top-left",
           type: "success",
         });
@@ -86,7 +88,7 @@ export default function AlertActions({
         clearRowSelection();
         router.replace(`/alerts/${newPresetName}`);
       } catch (error) {
-        toast(`Error creating preset ${newPresetName}`, {
+        toast(t("presets.presetCreateError", { name: newPresetName }), {
           position: "top-left",
           type: "error",
         });
@@ -117,26 +119,26 @@ export default function AlertActions({
   };
 
   return (
-    <div className="w-full flex gap-2.5 justify-end items-center">
+    <div className="w-full flex flex-wrap gap-2.5 justify-end items-center">
       <Button
         icon={XMarkIcon}
         size="xs"
         color="slate"
-        title="Clear Selection"
+        title={t("presets.clearSelection")}
         onClick={clearRowSelection}
       >
-        Clear Selection
+        {t("presets.clearSelection")}
       </Button>
       <Button
         icon={ChevronDoubleRightIcon}
         size="xs"
         color="blue"
-        title="Resolve"
+        title={t("presets.resolve")}
         onClick={() => {
           setModalAlert(selectedAlerts);
         }}
       >
-        Change status of {selectedAlertsFingerprints.length} alert(s)
+        {t("presets.changeStatusCount", { count: selectedAlertsFingerprints.length })}
       </Button>
       {modalAlert && (
         <AlertChangeStatusModal
@@ -152,31 +154,31 @@ export default function AlertActions({
         icon={SilencedDoorbellNotification}
         size="xs"
         color="red"
-        title="Delete"
+        title={t("presets.delete")}
         onClick={() => {
           setDismissModalAlert?.(selectedAlerts);
           clearRowSelection();
         }}
       >
-        Dismiss {selectedAlertsFingerprints.length} alert(s)
+        {t("presets.dismissCount", { count: selectedAlertsFingerprints.length })}
       </Button>
       <Button
         icon={PlusIcon}
         size="xs"
         color="orange"
         onClick={async () => await addOrUpdatePreset()}
-        tooltip="Save current filter as a view"
+        tooltip={t("presets.saveView")}
       >
-        Create Preset
+        {t("presets.createPreset")}
       </Button>
       <Button
         icon={PlusIcon}
         size="xs"
         color="orange"
         onClick={showIncidentSelector}
-        tooltip="Associate events with incident"
+        tooltip={t("presets.associateIncidentTooltip")}
       >
-        Associate with incident
+        {t("presets.associateIncident")}
       </Button>
       <Button
         icon={RocketIcon}
@@ -185,12 +187,12 @@ export default function AlertActions({
         onClick={showCreateIncidentWithAI}
         tooltip={
           config?.OPEN_AI_API_KEY_SET
-            ? "Create incidents with AI"
-            : "AI is not configured"
+            ? t("presets.createAI")
+            : t("presets.aiNotConfigured")
         }
         disabled={!config?.OPEN_AI_API_KEY_SET}
       >
-        Create incidents with AI
+        {t("presets.createAI")}
       </Button>
       <AlertAssociateIncidentModal
         isOpen={isIncidentSelectorOpen}

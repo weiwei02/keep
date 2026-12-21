@@ -5,6 +5,7 @@ import {
   useSeverityMapping,
 } from "@/entities/alerts/model/useSeverityMapping";
 import { TrashIcon } from "@heroicons/react/24/outline";
+import { useI18n } from "@/shared/lib/i18n";
 
 interface MappingEntry {
   value: string;
@@ -18,6 +19,7 @@ export function SeverityMappingSelection({
 }: {
   onClose?: () => void;
 }) {
+  const { t } = useI18n();
   const { severityMapping, setSeverityMapping } = useSeverityMapping();
 
   const [enabled, setEnabled] = useState(severityMapping.enabled);
@@ -71,7 +73,7 @@ export function SeverityMappingSelection({
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-hidden flex flex-col">
         <span className="text-gray-400 text-sm mb-2">
-          Map alert field values to custom bar colors
+          {t("alerts.tableSettings.severityMappingHint")}
         </span>
 
         <label className="flex items-center gap-2 mb-3 cursor-pointer">
@@ -81,17 +83,17 @@ export function SeverityMappingSelection({
             onChange={(e) => setEnabled(e.target.checked)}
             className="rounded border-gray-300"
           />
-          <span className="text-sm">Enable custom severity mapping</span>
+          <span className="text-sm">{t("alerts.tableSettings.enableCustomSeverityMapping")}</span>
         </label>
 
         {enabled && (
           <>
             <div className="mb-3">
               <label className="text-sm text-gray-500 mb-1 block">
-                Source field
+                {t("alerts.tableSettings.sourceField")}
               </label>
               <TextInput
-                placeholder="e.g. priority"
+                placeholder={t("alerts.tableSettings.exampleField")}
                 value={sourceField}
                 onValueChange={setSourceField}
               />
@@ -99,14 +101,14 @@ export function SeverityMappingSelection({
 
             <div className="flex-1 overflow-y-auto">
               <label className="text-sm text-gray-500 mb-1 block">
-                Value → Color
+                {t("alerts.tableSettings.valueToColor")}
               </label>
               <div className="space-y-2">
                 {entries.map((entry, index) => (
                   <div key={index} className="flex items-center gap-2">
                     <TextInput
                       className="flex-1"
-                      placeholder="e.g. P1"
+                      placeholder={t("alerts.tableSettings.exampleValue")}
                       value={entry.value}
                       onValueChange={(v) => updateEntryValue(index, v)}
                     />
@@ -119,7 +121,7 @@ export function SeverityMappingSelection({
                     <button
                       onClick={() => removeEntry(index)}
                       className="p-1 text-gray-400 hover:text-red-500"
-                      aria-label="Remove mapping"
+                      aria-label={t("alerts.tableSettings.removeMapping")}
                     >
                       <TrashIcon className="h-4 w-4" />
                     </button>
@@ -134,7 +136,7 @@ export function SeverityMappingSelection({
                 className="mt-2"
                 onClick={addEntry}
               >
-                + Add mapping
+                {t("alerts.tableSettings.addMapping")}
               </Button>
             </div>
           </>
@@ -142,7 +144,7 @@ export function SeverityMappingSelection({
       </div>
 
       <Button className="mt-4" color="orange" onClick={handleApply}>
-        Apply
+        {t("alerts.tableSettings.apply")}
       </Button>
     </div>
   );

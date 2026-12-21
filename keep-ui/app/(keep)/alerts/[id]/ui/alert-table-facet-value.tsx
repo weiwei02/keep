@@ -5,6 +5,7 @@ import { FacetValueProps } from "./alert-table-facet-types";
 import { getStatusIcon, getStatusColor } from "@/shared/lib/status-utils";
 import { BellIcon, BellSlashIcon, FireIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
+import { useI18n } from "@/shared/lib/i18n";
 import { useIncidents } from "@/utils/hooks/useIncidents";
 import { getIncidentName } from "@/entities/incidents/lib/utils";
 import { UserStatefulAvatar } from "@/entities/users/ui";
@@ -26,6 +27,7 @@ export const FacetValue: React.FC<FacetValueProps> = ({
   showIcon = false,
   facetFilters,
 }) => {
+  const { t } = useI18n();
   const { data: incidents } = useIncidents(
     {
       candidate: false,
@@ -137,13 +139,13 @@ export const FacetValue: React.FC<FacetValueProps> = ({
     (label: string, facetKey: string) => {
       if (facetKey === "assignee") {
         if (label === "n/a") {
-          return "Not assigned";
+          return t("alerts.notAssigned");
         }
         return <AssigneeLabel email={label} />;
       }
       if (facetKey === "incident") {
         if (label === "n/a") {
-          return "No incident";
+          return t("alerts.table.noIncidents");
         }
         if (incident) {
           return getIncidentName(incident);
@@ -152,7 +154,7 @@ export const FacetValue: React.FC<FacetValueProps> = ({
         }
       }
       if (facetKey === "dismissed") {
-        return label === "true" ? "Dismissed" : "Not dismissed";
+        return label === "true" ? t("alerts.dismissed") : t("alerts.notDismissed");
       }
       return <span className="capitalize">{label}</span>;
     },
@@ -188,12 +190,12 @@ export const FacetValue: React.FC<FacetValueProps> = ({
         <Text className="truncate">{humanizeLabel(label, facetKey)}</Text>
       </div>
 
-      <div className="flex-shrink-0 w-8 text-right flex justify-end">
+      <div className="flex-shrink-0 w-10 text-right flex justify-end">
         <button
           onClick={handleActionClick}
           className="text-xs text-orange-600 hover:text-orange-800 hidden group-hover:block"
         >
-          {isExclusivelySelected() ? "All" : "Only"}
+          {isExclusivelySelected() ? t("alerts.allOption") : t("alerts.onlyOption")}
         </button>
         {count > 0 && (
           <Text className="text-xs text-gray-500 group-hover:hidden">

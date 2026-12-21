@@ -29,6 +29,7 @@ import { usePresetActions } from "@/entities/presets/model/usePresetActions";
 import CelInput from "@/features/cel-input/cel-input";
 import { useFacetPotentialFields } from "@/features/filter";
 import { useCelState } from "@/features/cel-input/use-cel-state";
+import { useI18n } from "@/shared/lib/i18n";
 
 const staticOptions = [
   { value: 'severity > "info"', label: 'severity > "info"' },
@@ -64,6 +65,7 @@ interface CustomMenuListProps
 
 // Custom MenuList with a static line at the end
 const CustomMenuList = (props: CustomMenuListProps) => {
+  const { t } = useI18n();
   const { docsUrl, ...menuListProps } = props;
 
   return (
@@ -82,16 +84,16 @@ const CustomMenuList = (props: CustomMenuListProps) => {
         }}
       >
         <span>
-          Wildcard: <kbd style={kbdStyle}>source.contains(&quot;&quot;)</kbd>
+          {t("presets.wildcard")} <kbd style={kbdStyle}>source.contains(&quot;&quot;)</kbd>
         </span>
         <span>
-          OR: <kbd style={kbdStyle}> || </kbd>
+          {t("presets.or")} <kbd style={kbdStyle}> || </kbd>
         </span>
         <span>
-          AND: <kbd style={kbdStyle}> && </kbd>
+          {t("presets.and")} <kbd style={kbdStyle}> && </kbd>
         </span>
         <span>
-          <kbd style={kbdStyle}>Enter</kbd> to update query
+          <kbd style={kbdStyle}>Enter</kbd> {t("presets.enterToUpdateQuery")}
         </span>
         <a
           href={`${docsUrl}/overview/cel`}
@@ -104,7 +106,7 @@ const CustomMenuList = (props: CustomMenuListProps) => {
             alignItems: "center",
           }}
         >
-          See Syntax Documentation{" "}
+          {t("presets.seeSyntaxDocs")}{" "}
           <FiExternalLink style={{ marginLeft: "5px" }} />
         </a>
       </div>
@@ -196,6 +198,7 @@ export const AlertsRulesBuilder = ({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { data: config } = useConfig();
+  const { t } = useI18n();
 
   const { deletePreset } = usePresetActions();
 
@@ -280,7 +283,7 @@ export const AlertsRulesBuilder = ({
       if (isValidCEL) {
         setAppliedCel(celRules);
         if (showToast)
-          toast.success("Condition applied", { position: "top-right" });
+          toast.success(t("presets.conditionApplied"), { position: "top-right" });
       }
     }
   };
@@ -326,7 +329,7 @@ export const AlertsRulesBuilder = ({
       if (error instanceof Error) {
         setSqlError(error.message);
       } else {
-        setSqlError("An unknown error occurred while parsing SQL.");
+        setSqlError(t("presets.invalidCel"));
       }
       return null;
     }
@@ -348,26 +351,26 @@ export const AlertsRulesBuilder = ({
 
   function getSaveFilterTooltipText(): string {
     if (!isValidCEL) {
-      return "You can only save a valid CEL expression.";
+      return t("presets.invalidCel");
     }
 
     return action === "update"
-      ? "Edit preset"
-      : "Save current filter as a preset";
+      ? t("presets.editPreset")
+      : t("presets.savePreset");
   }
 
   return (
     <>
-      <div className="flex flex-col gap-y-2 w-full justify-end">
+      <div className="flex flex-col gap-y-2 w-full min-w-0 justify-end">
         {/* Docs */}
-        <div className="flex flex-wrap items-start gap-x-2">
-          <div className="flex flex-1 min-w-0 gap-2 items-center relative">
+        <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
+          <div className="flex flex-1 min-w-0 basis-full gap-2 items-center relative sm:basis-auto sm:min-w-[220px]">
             {/* Textarea and error message container */}
             <div className="flex-grow relative" ref={wrapperRef}>
               <div className="relative">
                 <CelInput
                   id="alerts-cel-input"
-                  placeholder='Use CEL to filter your alerts e.g. source.contains("kibana").'
+                  placeholder={t("presets.placeholder")}
                   value={celRules}
                   fieldsForSuggestions={alertFields}
                   onValueChange={setCELRules}
@@ -405,13 +408,13 @@ export const AlertsRulesBuilder = ({
               )}
               {!isValidCEL && (
                 <div className="text-red-500 text-sm relative top-1">
-                  Invalid Common Expression Logic expression.
+                  {t("presets.invalidCel")}
                 </div>
               )}
               <div className="flex items-center justify-end pt-1 px-2">
                 <span className="text-xs text-gray-400">
                   <CornerDownLeft className="h-3 w-3 mr-1 inline-block" />
-                  Enter to apply
+                  {t("presets.enterToApply")}
                 </span>
               </div>
             </div>
@@ -438,7 +441,7 @@ export const AlertsRulesBuilder = ({
               onClick={onImportSQL}
               icon={TbDatabaseImport}
               size="sm"
-              tooltip="Import from SQL"
+              tooltip={t("presets.importSql")}
             ></Button>
           )}
           {isDynamic && (
@@ -446,7 +449,7 @@ export const AlertsRulesBuilder = ({
               icon={TrashIcon}
               variant="secondary"
               color="red"
-              title="Delete preset"
+              title={t("presets.deletePreset")}
               onClick={() =>
                 deletePreset(selectedPreset!.id!, selectedPreset!.name).then(
                   () => {
@@ -465,7 +468,7 @@ export const AlertsRulesBuilder = ({
           setImportSQLOpen(false);
           setSqlError(null);
         }} // Clear the error when closing the modal
-        title="Import from SQL"
+        title={t("presets.importSql")}
       >
         <div className="space-y-4 pt-4">
           <Textarea
@@ -474,7 +477,7 @@ export const AlertsRulesBuilder = ({
             onValueChange={setSQLQuery}
           />
           {sqlError && (
-            <div className="text-red-500 text-sm mb-2">Error: {sqlError}</div>
+            <div className="text-red-500 text-sm mb-2">{t("presets.sqlError")} {sqlError}</div>
           )}
           <div className="flex justify-end">
             <Button
@@ -482,7 +485,7 @@ export const AlertsRulesBuilder = ({
               onClick={onImportSQLSubmit}
               disabled={!(sqlQuery.length > 0)}
             >
-              Convert to CEL
+              {t("presets.convertToCel")}
             </Button>
           </div>
         </div>
@@ -491,8 +494,8 @@ export const AlertsRulesBuilder = ({
       <Modal
         isOpen={isGUIOpen}
         onClose={() => setIsGUIOpen(false)}
-        className="w-[50%] max-w-screen-2xl max-h-[710px] transform overflow-auto ring-tremor bg-white p-6 text-left align-middle shadow-tremor transition-all rounded-xl"
-        title="Query Builder"
+        className="w-full max-w-2xl sm:w-[70%] lg:w-[50%] max-w-screen-2xl max-h-[710px] transform overflow-auto ring-tremor bg-white p-6 text-left align-middle shadow-tremor transition-all rounded-xl"
+        title={t("presets.queryBuilder")}
       >
         <div className="space-y-2 pt-4">
           <div className="max-h-96 overflow-auto">
@@ -510,7 +513,7 @@ export const AlertsRulesBuilder = ({
               onClick={onGenerateQuery}
               disabled={!query.rules.length}
             >
-              Generate Query
+              {t("presets.generateQuery")}
             </Button>
           </div>
         </div>

@@ -48,6 +48,7 @@ function SelectedRowActions({
   onDelete: () => void;
   onGenerateReport: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <div className="w-full flex justify-between">
       <div>
@@ -55,11 +56,11 @@ function SelectedRowActions({
           color="orange"
           variant="primary"
           icon={DocumentChartBarIcon}
-          tooltip="Generate report for currently visible incidents"
+          tooltip={t("incidents.generateReportTooltip")}
           size="md"
           onClick={onGenerateReport}
         >
-          Generate report
+          {t("incidents.generateReport")}
         </Button>
       </div>
 
@@ -76,7 +77,7 @@ function SelectedRowActions({
           disabled={selectedRowIds.length < 2}
           onClick={onMergeInitiated}
         >
-          Merge
+          {t("incidents.merge")}
         </Button>
         <Button
           color="red"
@@ -85,7 +86,7 @@ function SelectedRowActions({
           disabled={!selectedRowIds.length}
           onClick={onDelete}
         >
-          Delete
+          {t("presets.delete")}
         </Button>
       </div>
     </div>

@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { showErrorToast } from "@/shared/ui";
 import { InitialFacetsData } from "./api";
+import { useI18n } from "@/shared/lib/i18n";
 
 export type UseFacetActionsValue = {
   addFacet: (incident: CreateFacetDto) => Promise<FacetDto>;
@@ -177,6 +178,7 @@ export const useFacetActions = (
   entityName: string,
   initialFacetsData?: InitialFacetsData
 ): UseFacetActionsValue => {
+  const { t } = useI18n();
   const requestUrl = `/${entityName}/facets`;
 
   const { mutate } = useSWRConfig();
@@ -196,12 +198,12 @@ export const useFacetActions = (
       try {
         const result = await api.post(requestUrl, createFacet);
         mutateFacetsList();
-        toast.success("Facet created successfully");
+        toast.success(t("filterModal.facetCreated"));
         return result as FacetDto;
       } catch (error) {
         showErrorToast(
           error,
-          "Failed to create facet, please contact us if this issue persists."
+          t("filterModal.createFailed")
         );
         throw error;
       }
@@ -213,17 +215,17 @@ export const useFacetActions = (
     async (facetId: string, skipConfirmation = false) => {
       if (
         !skipConfirmation &&
-        !confirm("Are you sure you want to delete this facet?")
+        !confirm(t("filterModal.deleteConfirm"))
       ) {
         return false;
       }
       try {
         const result = await api.delete(`${requestUrl}/${facetId}`);
         mutateFacetsList();
-        toast.success("Facet deleted successfully");
+        toast.success(t("filterModal.facetDeleted"));
         return true;
       } catch (error) {
-        showErrorToast(error, "Failed to delete facet");
+        showErrorToast(error, t("filterModal.facetDeleteFailed"));
         return false;
       }
     },

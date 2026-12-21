@@ -2,6 +2,7 @@ import React from "react";
 import { AlertDto } from "@/entities/alerts/model";
 import { clsx } from "clsx";
 import { useAlertRowStyle } from "@/entities/alerts/model/useAlertRowStyle";
+import { useI18n, localizeAlertName, buildAlertSummary } from "@/shared/lib/i18n";
 
 interface Props {
   alert: AlertDto;
@@ -11,6 +12,9 @@ interface Props {
 
 export function AlertName({ alert, className, expanded }: Props) {
   const [rowStyle] = useAlertRowStyle();
+  const { locale } = useI18n();
+  const displayName = localizeAlertName(alert.name, locale);
+  const title = displayName === alert.name ? alert.name : `${displayName}（原名：${alert.name}）`;
   const isCompact = rowStyle === "default";
 
   return (
@@ -24,18 +28,29 @@ export function AlertName({ alert, className, expanded }: Props) {
     >
       <div
         className={clsx(
-          // Use overflow-hidden to ensure content doesn't expand container
+          "min-w-0",
           expanded
             ? "whitespace-pre-wrap break-words overflow-hidden max-w-[180px]"
-            : isCompact
-            ? "truncate whitespace-nowrap"
-            : "line-clamp-3 whitespace-pre-wrap",
-          // Remove flex-grow which can cause expansion issues
-          expanded ? "" : "flex-grow"
+            : "w-full"
         )}
-        title={expanded ? undefined : alert.name}
       >
-        {alert.name}
+        <div
+          className={clsx(
+            expanded
+              ? "whitespace-pre-wrap break-words overflow-hidden max-w-[180px]"
+              : isCompact
+                ? "truncate whitespace-nowrap"
+                : "line-clamp-3 whitespace-pre-wrap"
+          )}
+          title={expanded ? undefined : title}
+        >
+          {displayName}
+        </div>
+        {!expanded && (
+          <div className="mt-1 text-[11px] font-normal leading-4 text-gray-500 whitespace-normal break-words line-clamp-3 lg:hidden">
+            {buildAlertSummary(alert as any, locale)}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -57,7 +57,7 @@ import {
   getColumnDisplayName,
 } from "@/widgets/alerts-table/ui/alert-table-column-rename";
 import { useProviders } from "@/utils/hooks/useProviders";
-import { useI18n } from "@/shared/lib/i18n";
+import { useI18n, buildAlertSummary, localizeFieldName, localizeStatus } from "@/shared/lib/i18n";
 
 export const DEFAULT_COLS = [
   "severity",
@@ -138,12 +138,12 @@ export const getRowClassName = (
     "cursor-pointer group",
     isLastViewed ? "bg-orange-50" : rowBgColor,
     // Expanded rows should have auto height with a larger minimum height
-    expanded ? "h-auto min-h-16" : rowStyle === "default" ? "h-8" : "h-12",
+    expanded ? "h-auto min-h-16" : rowStyle === "default" ? "h-auto lg:h-8" : "h-auto lg:h-12",
     // More padding for expanded rows
     expanded
       ? "[&>td]:p-3"
       : rowStyle === "default"
-        ? "[&>td]:px-0.5 [&>td]:py-0"
+        ? "[&>td]:px-0.5 [&>td]:py-1 lg:[&>td]:py-0"
         : "[&>td]:p-2",
     "hover:bg-orange-100"
   );
@@ -240,7 +240,7 @@ export const useAlertTableCols = (
     `column-rename-mapping-${presetName}`,
     {}
   );
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { severityMapping: severityMappingConfig } = useSeverityMapping();
 
   // flexRender treats a function passed as `cell` as a React component, so a new
@@ -291,7 +291,7 @@ export const useAlertTableCols = (
       (row) => getNestedValue(row, colName),
       {
         id: colName,
-        header: getColumnDisplayName(colName, colName, columnRenameMapping),
+        header: getColumnDisplayName(colName, localizeFieldName(colName, locale), columnRenameMapping),
         minSize: 100,
         enableGrouping: true,
         getGroupingValue: (row) => {
@@ -305,7 +305,7 @@ export const useAlertTableCols = (
         aggregatedCell: ({ getValue }) => {
           const value = getValue();
           if (typeof value === "object" && value !== null) {
-            return "Multiple Objects";
+            return t("alerts.table.multipleObjects");
           }
           return `${String(value ?? "N/A")}`;
         },
@@ -317,7 +317,7 @@ export const useAlertTableCols = (
           if (typeof value === "object" && value !== null) {
             return (
               <Accordion>
-                <AccordionHeader>Value</AccordionHeader>
+                <AccordionHeader>{t("alerts.table.value")}</AccordionHeader>
                 <AccordionBody>
                   <pre className="overflow-scroll max-w-lg">
                     {JSON.stringify(value, null, 2)}
@@ -525,7 +525,7 @@ export const useAlertTableCols = (
         <div className="flex items-center justify-center">
           <Tooltip
             asChild
-            content={context.getValue()}
+            content={localizeStatus(String(context.getValue() ?? ""), locale)}
             className="z-[100]"
             showArrow={false}
           >
@@ -634,8 +634,8 @@ export const useAlertTableCols = (
       minSize: 200,
       // Let it grow more when expanded
       cell: (context) => {
-        const value = context.getValue();
         const row = context.row;
+        const value = buildAlertSummary(row.original, locale);
         const expanded = isRowExpanded?.(row.original.fingerprint);
 
         return (

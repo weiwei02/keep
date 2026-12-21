@@ -2,6 +2,7 @@ import React from "react";
 import { ShortNumber } from "@/components/ui";
 import { Text } from "@tremor/react";
 import clsx from "clsx";
+import { useI18n, localizeFacetName } from "@/shared/lib/i18n";
 
 export interface FacetValueProps {
   label: string;
@@ -30,6 +31,7 @@ export const FacetValue: React.FC<FacetValueProps> = ({
   renderIcon,
   renderLabel,
 }) => {
+  const { t, locale } = useI18n();
   const handleCheckboxClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     onSelect(label);
@@ -72,17 +74,17 @@ export const FacetValue: React.FC<FacetValueProps> = ({
           {renderLabel ? (
             renderLabel()
           ) : (
-            <span className="capitalize">{label}</span>
+            <span>{localizeFacetName(label, locale)}</span>
           )}
         </Text>
       </div>
 
-      <div className="flex-shrink-0 w-8 text-right flex justify-end">
+      <div className="flex-shrink-0 w-10 text-right flex justify-end">
         <button
           onClick={handleActionClick}
           className="h-full text-xs text-orange-600 hidden hover:text-orange-800 group-hover:block"
         >
-          {isExclusivelySelected ? "All" : "Only"}
+          {isExclusivelySelected ? t("alerts.allOption") : t("alerts.onlyOption")}
         </button>
         {
           <span data-testid="facet-value-count">

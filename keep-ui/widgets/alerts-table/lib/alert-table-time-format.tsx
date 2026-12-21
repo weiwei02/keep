@@ -21,7 +21,7 @@ export const formatDateTime = (
   const date = dateValue instanceof Date ? dateValue : new Date(dateValue);
 
   if (isNaN(date.getTime())) {
-    return "Invalid date";
+    return typeof document !== "undefined" && (document.documentElement.lang || "").toLowerCase().startsWith("zh") ? "无效日期" : "Invalid date";
   }
 
   switch (formatOption) {

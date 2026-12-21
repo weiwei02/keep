@@ -5,6 +5,7 @@ import { toast } from "react-toastify";
 import SidePanel from "@/components/SidePanel";
 import { showErrorToast } from "@/shared/ui";
 import { useApi } from "@/shared/lib/hooks/useApi";
+import { useI18n } from "@/shared/lib/i18n";
 
 interface EnrichAlertModalProps {
   alert: AlertDto | null | undefined;
@@ -20,6 +21,7 @@ export const EnrichAlertSidePanel: React.FC<EnrichAlertModalProps> = ({
   mutate,
 }) => {
   const api = useApi();
+  const { t } = useI18n();
 
   const [customFields, setCustomFields] = useState<
     { key: string; value: string }[]
@@ -132,11 +134,11 @@ export const EnrichAlertSidePanel: React.FC<EnrichAlertModalProps> = ({
 
       const response = await api.post("/alerts/enrich", requestData);
 
-      toast.success("Alert enriched successfully");
+      toast.success(t("alerts.modals.enrichSuccess"));
       await mutate();
       handleClose();
     } catch (error) {
-      showErrorToast(error, "Failed to enrich alert");
+      showErrorToast(error, t("alerts.modals.enrichFailed"));
     }
   };
 

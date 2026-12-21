@@ -47,7 +47,7 @@ import {
 } from "@/entities/incidents/model/models";
 import { DynamicImageProviderIcon } from "@/components/ui";
 import { useIncidentsTableData } from "./useIncidentsTableData";
-import { useI18n } from "@/shared/lib/i18n";
+import { useI18n, localizeSeverity, localizeStatus } from "@/shared/lib/i18n";
 import EnhancedDateRangePickerV2, {
   AllTimeFrame,
 } from "@/components/ui/DateRangePickerV2";
@@ -65,7 +65,7 @@ export function IncidentList({
   initialData?: PaginatedIncidentsDto;
   initialFacetsData?: InitialFacetsData;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [incidentsPagination, setIncidentsPagination] =
     useState<PaginationState>({
       limit: DEFAULT_INCIDENTS_PAGE_SIZE,
@@ -139,7 +139,7 @@ export function IncidentList({
           const label =
             severityMapping[Number(facetOption.display_name)] ||
             facetOption.display_name;
-          return <span className="capitalize">{label}</span>;
+          return <span>{localizeSeverity(label, locale)}</span>;
         },
         renderOptionIcon: (facetOption) => (
           <SeverityBorderIcon
@@ -154,6 +154,9 @@ export function IncidentList({
       },
       ["Status"]: {
         checkedByDefaultOptionValues: DEFAULT_INCIDENTS_CHECKED_OPTIONS,
+        renderOptionLabel: (facetOption) => (
+          <span>{localizeStatus(facetOption.display_name, locale)}</span>
+        ),
         renderOptionIcon: (facetOption) => (
           <Icon
             icon={getStatusIcon(facetOption.display_name)}
@@ -187,14 +190,14 @@ export function IncidentList({
         ),
         renderOptionLabel: (facetOption) => {
           if (!facetOption.display_name) {
-            return "Not assigned";
+            return t("alerts.notAssigned");
           }
           return <AssigneeLabel email={facetOption.display_name} />;
         },
       },
       ["Dismissed"]: {
         renderOptionLabel: (facetOption) =>
-          facetOption.display_name === "true" ? "Dismissed" : "Not dismissed",
+          facetOption.display_name === "true" ? t("alerts.dismissed") : t("alerts.notDismissed"),
         renderOptionIcon: (facetOption) => (
           <Icon
             icon={
@@ -214,11 +217,11 @@ export function IncidentList({
         renderOptionLabel: (facetOption) =>
           facetOption.display_name == "1" ||
           facetOption.display_name.toLocaleLowerCase() == "true"
-            ? "Yes"
-            : "No",
+            ? t("common.yes")
+            : t("common.no"),
       },
     };
-  }, []);
+  }, [t, locale]);
 
   const handleClearFilters = () => {
     setDateRange({

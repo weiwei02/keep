@@ -15,6 +15,7 @@ import { GrTest } from "react-icons/gr";
 import { useAlerts, type AlertDto } from "@/entities/alerts/model";
 import { MdErrorOutline } from "react-icons/md";
 import { ChevronUpIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
+import { useI18n } from "@/shared/lib/i18n";
 
 interface Props {
   presetName: string;
@@ -35,6 +36,7 @@ export function AlertPresetManager({
   onToggleAllGroups,
   areAllGroupsExpanded,
 }: Props) {
+  const { t } = useI18n();
   const { dynamicPresets, mutate: mutatePresets } = usePresets({
     revalidateOnFocus: false,
   });
@@ -149,7 +151,7 @@ export function AlertPresetManager({
 
   return (
     <>
-      <div className="flex w-full items-start relative z-10 justify-between">
+      <div className="flex w-full flex-wrap items-start relative z-10 justify-between gap-2">
         <AlertsRulesBuilder
           table={table}
           defaultQuery=""
@@ -161,8 +163,8 @@ export function AlertPresetManager({
 
         <Button
           variant="secondary"
-          tooltip="Test alerts"
-          aria-label="Test alerts"
+          tooltip={t("presets.testAlerts")}
+          aria-label={t("presets.testAlerts")}
           data-testid="test-alerts-button"
           size="sm"
           icon={GrTest}
@@ -180,13 +182,13 @@ export function AlertPresetManager({
             icon={areAllGroupsExpanded() ? ChevronUpIcon : ChevronDownIcon}
             tooltip={
               areAllGroupsExpanded()
-                ? "Collapse all groups"
-                : "Expand all groups"
+                ? t("presets.collapseAllGroups")
+                : t("presets.expandAllGroups")
             }
             className="ml-2"
             color="orange"
           >
-            {areAllGroupsExpanded() ? "Collapse All" : "Expand All"}
+            {areAllGroupsExpanded() ? t("presets.collapseAll") : t("presets.expandAll")}
           </Button>
         )}
         {/* Error alerts button with notification counter */}
@@ -210,7 +212,7 @@ export function AlertPresetManager({
       <Modal
         isOpen={isPresetModalOpen}
         onClose={handlePresetModalClose}
-        className="w-[40%] max-w-screen-2xl max-h-[710px] transform overflow-auto ring-tremor bg-white p-6 text-left align-middle shadow-tremor transition-all rounded-xl"
+        className="w-[95vw] sm:w-[70%] lg:w-[40%] max-w-screen-2xl max-h-[710px] transform overflow-auto ring-tremor bg-white p-6 text-left align-middle shadow-tremor transition-all rounded-xl"
       >
         <CopilotKit runtimeUrl="/api/copilotkit">
           <CreateOrUpdatePresetForm

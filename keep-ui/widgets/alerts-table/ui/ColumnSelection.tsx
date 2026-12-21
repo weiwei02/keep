@@ -1,3 +1,4 @@
+import { useI18n, localizeFieldName } from "@/shared/lib/i18n";
 import React, { FormEvent, useState } from "react";
 import { Table } from "@tanstack/table-core";
 import { Button, TextInput } from "@tremor/react";
@@ -19,6 +20,7 @@ export default function ColumnSelection({
   presetId,
   onClose,
 }: AlertColumnsSelectProps) {
+  const { t, locale } = useI18n();
   const tableColumns = table.getAllColumns();
 
   // Use the unified column state hook - it will automatically determine
@@ -183,16 +185,16 @@ export default function ColumnSelection({
     <form onSubmit={onMultiSelectChange} className="flex flex-col h-full">
       <div className="flex-1 overflow-hidden flex flex-col">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-gray-400 text-sm">Set table fields</span>
+          <span className="text-gray-400 text-sm">{t("alerts.tableSettings.setTableFields")}</span>
           {useBackend && (
             <span className="text-xs text-green-600 bg-green-100 px-2 py-1 rounded">
-              Synced across devices
+              {t("alerts.tableSettings.syncedAcrossDevices")}
             </span>
           )}
         </div>
         <TextInput
           icon={FiSearch}
-          placeholder="Search fields..."
+          placeholder={t("alerts.tableSettings.searchFields")}
           value={searchTerm}
           onChange={(e) => handleSearchChange(e.target.value)}
           className="mb-3"
@@ -201,12 +203,12 @@ export default function ColumnSelection({
           {isLoading && useBackend ? (
             <div className="flex items-center justify-center py-8 text-gray-400">
               <span data-testid="columns-loading">
-                Loading column configuration...
+                {t("alerts.tableSettings.loadingColumns")}
               </span>
             </div>
           ) : isSearching ? (
             <div className="flex items-center justify-center py-8 text-gray-400">
-              <span data-testid="columns-searching">Searching...</span>
+              <span data-testid="columns-searching">{t("alerts.tableSettings.searching")}</span>
             </div>
           ) : (
             <ul
@@ -228,7 +230,7 @@ export default function ColumnSelection({
                       data-testid={`column-checkbox-${column}`}
                       data-checked={localColumnVisibility[column] || false}
                     />
-                    {column}
+                    {localizeFieldName(column, locale)}
                   </label>
                 </li>
               ))}
@@ -237,7 +239,7 @@ export default function ColumnSelection({
                   className="text-gray-400 p-2"
                   data-testid="no-columns-found"
                 >
-                  No columns found matching &ldquo;{searchTerm}&rdquo;
+                  {t("alerts.tableSettings.noColumnsFound", { term: searchTerm })}
                 </li>
               )}
             </ul>
@@ -251,7 +253,7 @@ export default function ColumnSelection({
         loading={useBackend && isLoading}
         disabled={useBackend && isLoading}
       >
-        {useBackend && isLoading ? "Saving..." : "Save changes"}
+        {useBackend && isLoading ? t("alerts.tableSettings.saving") : t("alerts.tableSettings.saveChanges")}
       </Button>
     </form>
   );

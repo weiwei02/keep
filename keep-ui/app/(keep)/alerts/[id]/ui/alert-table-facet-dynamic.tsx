@@ -7,6 +7,7 @@ import { Facet } from "./alert-table-facet";
 import Modal from "@/components/ui/Modal";
 import { Table } from "@tanstack/table-core";
 import { FiSearch } from "react-icons/fi";
+import { useI18n } from "@/shared/lib/i18n";
 
 interface AddFacetModalProps {
   isOpen: boolean;
@@ -23,6 +24,7 @@ export const AddFacetModal: React.FC<AddFacetModalProps> = ({
   onAddFacet,
   existingFacets,
 }) => {
+  const { t } = useI18n();
   const [searchTerm, setSearchTerm] = useState("");
 
   const availableColumns = table
@@ -41,13 +43,13 @@ export const AddFacetModal: React.FC<AddFacetModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Add New Facet"
+      title={t("filterModal.addFacetTitle")}
       className="w-[400px]"
     >
       <div className="p-6">
         <TextInput
           icon={FiSearch}
-          placeholder="Search columns..."
+          placeholder={t("filterModal.searchColumns")}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="mb-4"

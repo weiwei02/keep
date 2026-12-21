@@ -6,7 +6,7 @@ import {
   getSeverityTextClassName,
 } from "../utils/severity-utils";
 
-export function SeverityLabel({ severity }: { severity: UISeverity }) {
+export function SeverityLabel({ severity, label }: { severity: UISeverity; label?: string }) {
   return (
     <span
       className={clsx(
@@ -18,7 +18,7 @@ export function SeverityLabel({ severity }: { severity: UISeverity }) {
         className={clsx("w-1 h-4 rounded-lg", getSeverityBgClassName(severity))}
       />
       <span className={clsx("capitalize", getSeverityTextClassName(severity))}>
-        {severity}
+        {label ?? severity}
       </span>
     </span>
   );

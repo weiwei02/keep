@@ -6,6 +6,7 @@ import { Button } from "@/components/ui";
 import { FiSearch } from "react-icons/fi";
 import { useFacetPotentialFields } from "./hooks";
 import Loading from "@/app/(keep)/loading";
+import { useI18n } from "@/shared/lib/i18n";
 
 interface AddFacetModalWithSuggestions {
   entityName: string;
@@ -17,6 +18,7 @@ interface AddFacetModalWithSuggestions {
 export const AddFacetModalWithSuggestions: React.FC<
   AddFacetModalWithSuggestions
 > = ({ entityName, isOpen, onClose, onAddFacet }) => {
+  const { t } = useI18n();
   const [name, setName] = useState("");
   const [propertyPath, setPropertyPath] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
@@ -45,18 +47,18 @@ export const AddFacetModalWithSuggestions: React.FC<
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Add New Facet"
+      title={t("filterModal.addFacetTitle")}
       className="w-[400px]"
     >
       <div className="flex flex-col max-w-full overflow-hidden">
         <div className="flex-1 flex flex-col mt-3 max-h-96 space-y-1">
           <div>
             <div className="mb-1">
-              <span className="font-bold">Facet name (optional):</span>
+              <span className="font-bold">{t("filterModal.facetNameLabel")}</span>
             </div>
 
             <TextInput
-              placeholder="Enter facet name"
+              placeholder={t("filterModal.facetNamePlaceholder")}
               required={true}
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -65,11 +67,11 @@ export const AddFacetModalWithSuggestions: React.FC<
           </div>
           <div>
             <div className="mb-1">
-              <span className="font-bold">Facet property path:</span>
+              <span className="font-bold">{t("filterModal.facetPathLabel")}</span>
             </div>
 
             <TextInput
-              placeholder="Enter facet property path or select from the list"
+              placeholder={t("filterModal.facetPathSuggestPlaceholder")}
               required={true}
               value={propertyPath}
               onChange={(e) => setPropertyPath(e.target.value)}
@@ -78,18 +80,18 @@ export const AddFacetModalWithSuggestions: React.FC<
           </div>
           <div className="flex flex-col flex-1 overflow-hidden">
             <div className="mb-1">
-              <span className="font-bold">Select facet property path:</span>
+              <span className="font-bold">{t("filterModal.selectPathLabel")}</span>
             </div>
-            {!propertyPathSuggestions && "Loading..."}
+            {!propertyPathSuggestions && t("common.loading")}
             {propertyPathSuggestions &&
               propertyPathSuggestions.length === 0 && (
-                <div>No property path suggestions found</div>
+                <div>{t("presets.noMatchingSuggestions")}</div>
               )}
             {propertyPathSuggestions?.length && (
               <>
                 <TextInput
                   icon={FiSearch}
-                  placeholder="Search columns..."
+                  placeholder={t("filterModal.searchColumns")}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="mb-4"
@@ -121,7 +123,7 @@ export const AddFacetModalWithSuggestions: React.FC<
             variant="secondary"
             onClick={close}
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             data-testid="create-facet-btn"
@@ -132,7 +134,7 @@ export const AddFacetModalWithSuggestions: React.FC<
             disabled={!isSubmitEnabled()}
             onClick={() => handleNewFacetCreation()}
           >
-            Create
+            {t("filterModal.create")}
           </Button>
         </div>
       </div>

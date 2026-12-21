@@ -2,6 +2,7 @@ import React from "react";
 import { CheckIcon } from "@heroicons/react/24/outline";
 import { FaList } from "react-icons/fa6";
 import { Badge } from "@tremor/react";
+import { useI18n } from "@/shared/lib/i18n";
 
 // Type definition for list format options
 export type ListFormatOption =
@@ -108,6 +109,7 @@ export const formatList = (
   formatOption: ListFormatOption = "badges"
 ) => {
   if (!listValue) return null;
+  const isZh = typeof document !== "undefined" && (document.documentElement.lang || "").toLowerCase().startsWith("zh");
 
   const items =
     typeof listValue === "string" ? parseList(listValue) : listValue;
@@ -153,7 +155,7 @@ export const formatList = (
           })}
           {items.length > 3 && (
             <Badge color="gray" size="xs" className="mr-0.5 mb-0.5">
-              +{items.length - 3} more
+              +{items.length - 3} {isZh ? "条" : "more"}
             </Badge>
           )}
         </div>
@@ -185,7 +187,7 @@ export const formatList = (
           })}
           {items.length > 5 && (
             <span className="text-xs text-gray-500 self-center">
-              +{items.length - 5} more
+              +{items.length - 5} {isZh ? "条" : "more"}
             </span>
           )}
         </div>
@@ -201,7 +203,7 @@ export const formatList = (
           >
             {items.length}
           </Badge>
-          <span className="ml-2 text-gray-600 text-sm">items</span>
+          <span className="ml-2 text-gray-600 text-sm">{isZh ? "项" : "items"}</span>
         </div>
       );
 
@@ -223,7 +225,7 @@ export const formatList = (
           </Badge>
           {items.length > 1 && (
             <span className="text-xs text-gray-500 ml-1">
-              +{items.length - 1} more
+              +{items.length - 1} {isZh ? "条" : "more"}
             </span>
           )}
         </div>
@@ -255,7 +257,7 @@ export const formatList = (
           })}
           {items.length > 3 && (
             <span className="text-xs text-gray-500 self-center">
-              +{items.length - 3} more
+              +{items.length - 3} {isZh ? "条" : "more"}
             </span>
           )}
         </div>
@@ -277,6 +279,7 @@ const ListFormatSubMenu = ({
   setColumnListFormats: (formats: Record<string, ListFormatOption>) => void;
   DropdownMenu: any;
 }) => {
+  const { t } = useI18n();
   // Function to handle format selection
   const handleFormatSelection = (format: ListFormatOption) => {
     setColumnListFormats({
@@ -300,37 +303,37 @@ const ListFormatSubMenu = ({
   return (
     <DropdownMenu.Menu
       icon={FaList}
-      label="Format list"
+      label={t("alerts.modals.formatList")}
       nested={true}
       iconClassName="text-gray-900 group-hover:text-orange-500"
     >
       <DropdownMenu.Item
-        label="Text (original value)"
+        label={t("alerts.modals.formatText")}
         icon={isFormatActive("text") ? CheckIcon : undefined}
         onClick={() => handleFormatSelection("text")}
       />
       <DropdownMenu.Item
-        label="Badges (colored items with details)"
+        label={t("alerts.modals.formatBadges")}
         icon={isFormatActive("badges") ? CheckIcon : undefined}
         onClick={() => handleFormatSelection("badges")}
       />
       <DropdownMenu.Item
-        label="Comma-separated (text only)"
+        label={t("alerts.modals.formatComma")}
         icon={isFormatActive("comma") ? CheckIcon : undefined}
         onClick={() => handleFormatSelection("comma")}
       />
       <DropdownMenu.Item
-        label="Pills (rounded items)"
+        label={t("alerts.modals.formatPills")}
         icon={isFormatActive("pills") ? CheckIcon : undefined}
         onClick={() => handleFormatSelection("pills")}
       />
       <DropdownMenu.Item
-        label="Count only (show number of items)"
+        label={t("alerts.modals.formatCount")}
         icon={isFormatActive("count") ? CheckIcon : undefined}
         onClick={() => handleFormatSelection("count")}
       />
       <DropdownMenu.Item
-        label="First item only (with count)"
+        label={t("alerts.modals.formatFirst")}
         icon={isFormatActive("first") ? CheckIcon : undefined}
         onClick={() => handleFormatSelection("first")}
       />

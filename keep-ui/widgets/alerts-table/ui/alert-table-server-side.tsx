@@ -77,6 +77,7 @@ import { PaginationState } from "@/features/filter/pagination";
 import { useGroupExpansion } from "@/utils/hooks/useGroupExpansion";
 import { usePresetColumnState } from "@/entities/presets/model";
 import { STATIC_PRESET_IDS, STATIC_PRESETS_NAMES } from "@/entities/presets/model/constants";
+import { useI18n, localizeSeverity, localizeStatus, regionLabel } from "@/shared/lib/i18n";
 
 const AssigneeLabel = ({ email }: { email: string }) => {
   const user = useUser(email);
@@ -143,6 +144,8 @@ export function AlertTableServerSide({
   const [filterCel, setFilterCel] = useState<string | null>(null);
   const [mappingCel, setMappingCel] = useState<string>("");
   const [searchCel, setSearchCel] = useState<string | null>(null);
+  const [showMobileFacets, setShowMobileFacets] = useState(false);
+  const { t, locale } = useI18n();
 
   const alertsQueryRef = useRef<AlertsQuery | null>(null);
   const [rowStyle] = useAlertRowStyle();
@@ -343,10 +346,10 @@ export function AlertTableServerSide({
       ["Severity"]: {
         canHitEmptyState: true,
         renderOptionLabel: (facetOption) => {
-          const label =
+          const raw =
             severityMapping[Number(facetOption.display_name)] ||
             facetOption.display_name;
-          return <span className="capitalize">{label}</span>;
+          return <span>{localizeSeverity(raw, locale)}</span>;
         },
         renderOptionIcon: (facetOption) => (
           <SeverityBorderIcon
@@ -361,6 +364,9 @@ export function AlertTableServerSide({
       },
       ["Status"]: {
         canHitEmptyState: true,
+        renderOptionLabel: (facetOption) => (
+          <span>{localizeStatus(facetOption.display_name, locale)}</span>
+        ),
         renderOptionIcon: (facetOption) => (
           <Icon
             icon={getStatusIcon(facetOption.display_name)}
@@ -371,6 +377,11 @@ export function AlertTableServerSide({
         ),
       },
       ["Source"]: {
+        renderOptionLabel: (facetOption) => {
+          if (facetOption.display_name === "None") return t("alerts.notAssigned");
+          if (facetOption.display_name.toLowerCase() === "tencent-cls") return "腾讯云 CLS";
+          return facetOption.display_name;
+        },
         renderOptionIcon: (facetOption) => {
           if (facetOption.display_name === "None") {
             return;
@@ -395,7 +406,7 @@ export function AlertTableServerSide({
         ),
         renderOptionLabel: (facetOption) => {
           if (facetOption.display_name === "null") {
-            return "Not assigned";
+            return t("alerts.notAssigned");
           }
           return <AssigneeLabel email={facetOption.display_name} />;
         },
@@ -403,8 +414,8 @@ export function AlertTableServerSide({
       ["Dismissed"]: {
         renderOptionLabel: (facetOption) =>
           facetOption.display_name.toLocaleLowerCase() === "true"
-            ? "Dismissed"
-            : "Not dismissed",
+            ? t("alerts.dismissed")
+            : t("alerts.notDismissed"),
         renderOptionIcon: (facetOption) => (
           <Icon
             icon={
@@ -417,8 +428,18 @@ export function AlertTableServerSide({
           />
         ),
       },
+      ["Region"]: {
+        renderOptionLabel: (facetOption) => (
+          <span>{regionLabel(facetOption.display_name, locale)}</span>
+        ),
+      },
+      ["Tier"]: {
+        renderOptionLabel: (facetOption) => (
+          <span>{localizeSeverity(facetOption.display_name, locale)}</span>
+        ),
+      },
     };
-  }, []);
+  }, [t, locale]);
 
   const [isCreateIncidentWithAIOpen, setIsCreateIncidentWithAIOpen] =
     useState<boolean>(false);
@@ -551,8 +572,8 @@ export function AlertTableServerSide({
             <div className="flex flex-col justify-center items-center w-full p-4">
               <EmptyStateCard
                 noCard
-                title="No Alerts to Display"
-                description="Connect a data source to start receiving alerts, or simulate an alert to test the platform"
+                title={t("alerts.emptyTitle")}
+                description={t("alerts.emptyDescription")}
               >
                 <div className="flex gap-2 justify-center">
                   <Button
@@ -561,7 +582,7 @@ export function AlertTableServerSide({
                     variant="secondary"
                     onClick={handleModalOpen}
                   >
-                    Simulate Alert
+                    {t("alerts.simulateAlert")}
                   </Button>
                   <Button
                     icon={PlusIcon}
@@ -571,7 +592,7 @@ export function AlertTableServerSide({
                       router.push("/providers?labels=alert");
                     }}
                   >
-                    Connect Data Source
+                    {t("alerts.connectDataSource")}
                   </Button>
                 </div>
               </EmptyStateCard>
@@ -593,8 +614,8 @@ export function AlertTableServerSide({
               <div className="flex flex-col justify-center items-center w-full p-4">
                 <EmptyStateCard
                   noCard
-                  title="No Alerts Matching Your Filter"
-                  description="Reset filter to see all alerts"
+                  title={t("alerts.emptyFilterTitle")}
+                  description={t("alerts.emptyFilterDescription")}
                   icon={FunnelIcon}
                 >
                   <Button
@@ -602,7 +623,7 @@ export function AlertTableServerSide({
                     variant="secondary"
                     onClick={() => setClearFiltersToken(uuidV4())}
                   >
-                    Reset filter
+                    {t("alerts.resetFacets")}
                   </Button>
                 </EmptyStateCard>
               </div>
@@ -618,8 +639,8 @@ export function AlertTableServerSide({
               <div className="flex flex-col justify-center items-center w-full p-4">
                 <EmptyStateCard
                   noCard
-                  title="No Alerts Matching Your CEL Query"
-                  description="Check your CEL query and try again"
+                  title={t("alerts.emptySearchTitle")}
+                  description={t("alerts.emptySearchDescription")}
                   icon={MagnifyingGlassIcon}
                 />
               </div>
@@ -666,11 +687,13 @@ export function AlertTableServerSide({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex-none">
-        <div className="flex justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
           <span data-testid="preset-page-title">
-            <PageTitle className="capitalize inline">{presetName}</PageTitle>
+            <PageTitle className="capitalize inline">
+              {presetName === "feed" ? t("nav.feed") : presetName}
+            </PageTitle>
           </span>
-          <div className="grid grid-cols-[auto_auto] grid-rows-[auto_auto] gap-4">
+          <div className="flex flex-wrap items-center gap-2 sm:grid sm:grid-cols-[auto_auto] sm:grid-rows-[auto_auto] sm:gap-4">
             {timeFrame && (
               <EnhancedDateRangePickerV2
                 timeFrame={timeFrame}
@@ -689,7 +712,7 @@ export function AlertTableServerSide({
       </div>
 
       {/* Make actions/presets section fixed height */}
-      <div className="h-14 flex-none">
+      <div className="min-h-14 flex-none">
         {selectedAlertsFingerprints.length ? (
           <AlertActions
             selectedAlertsFingerprints={selectedAlertsFingerprints}
@@ -715,24 +738,35 @@ export function AlertTableServerSide({
       </div>
 
       <div className="pb-4">
-        <div className="flex gap-4">
+        <div className="flex flex-col gap-4 lg:flex-row">
           {/* Facets sidebar */}
-          <div className="w-33 min-w-[12rem] overflow-y-auto">
-            <SeverityMappingFacet
-              config={severityMappingConfig}
-              onCelChange={setMappingCel}
-            />
-            <FacetsPanelServerSide
-              usePropertyPathsSuggestions={true}
-              entityName={"alerts"}
-              facetOptionsCel={facetsCel}
-              clearFiltersToken={clearFiltersToken}
-              initialFacetsData={{ facets: initialFacets, facetOptions: null }}
-              facetsConfig={facetsConfig}
-              onCelChange={setFilterCel}
-              revalidationToken={facetsPanelRefreshToken}
-              isSilentReloading={isAsyncLoading}
-            />
+          <div className="w-full lg:w-48 lg:min-w-[12rem] xl:w-56 lg:flex-none lg:overflow-y-auto">
+            <button
+              type="button"
+              onClick={() => setShowMobileFacets((v) => !v)}
+              aria-expanded={showMobileFacets}
+              className="mb-2 flex w-full items-center justify-between rounded border border-gray-200 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 lg:hidden"
+            >
+              <span>{t("alerts.filters")}</span>
+              <span>{showMobileFacets ? t("alerts.hideFilters") : t("alerts.showFilters")}</span>
+            </button>
+            <div className={showMobileFacets ? "block" : "hidden lg:block"}>
+              <SeverityMappingFacet
+                config={severityMappingConfig}
+                onCelChange={setMappingCel}
+              />
+              <FacetsPanelServerSide
+                usePropertyPathsSuggestions={true}
+                entityName={"alerts"}
+                facetOptionsCel={facetsCel}
+                clearFiltersToken={clearFiltersToken}
+                initialFacetsData={{ facets: initialFacets, facetOptions: null }}
+                facetsConfig={facetsConfig}
+                onCelChange={setFilterCel}
+                revalidationToken={facetsPanelRefreshToken}
+                isSilentReloading={isAsyncLoading}
+              />
+            </div>
           </div>
 
           {/* Table section */}
@@ -742,13 +776,13 @@ export function AlertTableServerSide({
                 <div ref={a11yContainerRef} className="sr-only" />
 
                 {/* Make table wrapper scrollable */}
-                <div data-testid="alerts-table" className="flex-1">
+                <div data-testid="alerts-table" className="flex-1 min-w-0 overflow-x-auto">
                   {renderTable()}
                 </div>
               </div>
             </Card>
             {/* Pagination footer - fixed height */}
-            <div className="h-16 flex-none">
+            <div className="min-h-16 flex-none">
               <Pagination
                 totalCount={alertsTotalCount}
                 isRefreshing={isAsyncLoading}

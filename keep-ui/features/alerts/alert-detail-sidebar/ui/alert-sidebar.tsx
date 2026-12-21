@@ -18,6 +18,7 @@ import { Link } from "@/components/ui";
 import { useProviders } from "@/utils/hooks/useProviders";
 // feature not supposed to import other features, TODO: move alert-menu to entities or shared
 import { AlertMenu } from "@/features/alerts/alert-menu";
+import { useI18n, getAlertContextFields, localizeAlertName, localizeSeverity } from "@/shared/lib/i18n";
 import { useConfig } from "@/utils/hooks/useConfig";
 import { DOCS_CLIPBOARD_COPY_ERROR_PATH } from "@/shared/constants";
 import CollapsibleIncidentsList from "./alert-sidebar-incidents";
@@ -48,6 +49,7 @@ export const AlertSidebar = ({
   setChangeStatusAlert,
   setIsIncidentSelectorOpen,
 }: AlertSidebarProps) => {
+  const { t, locale } = useI18n();
   const { useAlertAudit } = useAlerts();
   const {
     data: auditData,
@@ -69,17 +71,17 @@ export const AlertSidebar = ({
 
   const handleCopyFingerprint = async (alertFingerprint: string) => {
     if (!alertFingerprint) {
-      showErrorToast(new Error("Alert has no fingerprint"));
+      showErrorToast(new Error(t("alerts.sidebar.noFingerprint")));
       return;
     }
     try {
       await navigator.clipboard.writeText(alertFingerprint);
-      showSuccessToast("Fingerprint copied to clipboard");
+      showSuccessToast(t("alerts.sidebar.fingerprintCopied"));
     } catch (err) {
       showErrorToast(
         err,
         <p>
-          Failed to copy fingerprint. Please check your browser permissions.{" "}
+          {t("alerts.sidebar.copyFailed")}{" "}
           <Link
             target="_blank"
             href={`${config?.KEEP_DOCS_URL}${DOCS_CLIPBOARD_COPY_ERROR_PATH}`}
@@ -93,17 +95,17 @@ export const AlertSidebar = ({
 
   const handleCopyUrl = async (alertUrl: string | undefined) => {
     if (!alertUrl) {
-      showErrorToast(new Error("Alert has no URL"));
+      showErrorToast(new Error(t("alerts.sidebar.noUrl")));
       return;
     }
     try {
       await navigator.clipboard.writeText(alertUrl);
-      showSuccessToast("URL copied to clipboard");
+      showSuccessToast(t("alerts.sidebar.urlCopied"));
     } catch (err) {
       showErrorToast(
         err,
         <p>
-          Failed to copy URL. Please check your browser permissions.{" "}
+          {t("alerts.sidebar.copyFailed")}{" "}
         </p>
       );
     }
@@ -132,7 +134,7 @@ export const AlertSidebar = ({
           leaveFrom="translate-x-0"
           leaveTo="translate-x-full"
         >
-          <Dialog.Panel className="fixed right-0 inset-y-0 w-2/4 bg-white z-30 p-6 overflow-auto flex flex-col">
+          <Dialog.Panel className="fixed right-0 inset-y-0 w-full sm:w-[90vw] md:w-[70vw] lg:w-1/2 xl:w-[45vw] bg-white z-30 p-4 sm:p-6 overflow-y-auto overflow-x-hidden flex flex-col">
             <div className="flex justify-between mb-4">
               <div className="w-full">
                 <Dialog.Title
@@ -142,9 +144,16 @@ export const AlertSidebar = ({
                   {alert?.severity && (
                     <SeverityLabel
                       severity={alert.severity as unknown as UISeverity}
+                      label={localizeSeverity(alert.severity, locale)}
                     />
                   )}
-                  {alert?.name ? alert.name : "Alert Details"}
+                  {alert?.name ? localizeAlertName(alert.name, locale) : t("alerts.sidebar.alertDetails")}
+                  {alert?.name &&
+                    localizeAlertName(alert.name, locale) !== alert.name && (
+                      <span className="text-xs font-normal text-gray-500">
+                        {t("alerts.sidebar.originalName")}：{alert.name}
+                      </span>
+                    )}
                 </Dialog.Title>
                 <Divider className="mb-0" />
                 {alert && (
@@ -168,6 +177,23 @@ export const AlertSidebar = ({
             </div>
             {alert && (
               <div className="space-y-4">
+                {(() => {
+                  const contextRows = getAlertContextFields(alert as any, locale);
+                  if (!contextRows.length) return null;
+                  return (
+                    <div className="rounded border border-gray-200 p-3">
+                      <FieldHeader>{t("alerts.sidebar.context")}</FieldHeader>
+                      <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
+                        {contextRows.map((row) => (
+                          <div key={row.label} className="flex min-w-0 gap-1">
+                            <dt className="shrink-0 text-gray-500">{row.label}：</dt>
+                            <dd className="min-w-0 break-words text-gray-900">{row.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  );
+                })()}
                 <div className="space-y-2">
                   {(() => {
                     const configuredFields = config?.ALERT_SIDEBAR_FIELDS || [];
@@ -218,7 +244,7 @@ export const AlertSidebar = ({
                 {config?.ALERT_SIDEBAR_FIELDS?.includes("incidents") &&
                   alert.incident_dto && (
                     <div>
-                      <FieldHeader>Incidents</FieldHeader>
+                      <FieldHeader>{t("alerts.sidebar.incidents")}</FieldHeader>
                       <CollapsibleIncidentsList
                         incidents={alert.incident_dto}
                       />
@@ -235,7 +261,7 @@ export const AlertSidebar = ({
                 )}
                 {config?.ALERT_SIDEBAR_FIELDS?.includes("relatedServices") && (
                   <>
-                    <Title>Related Services</Title>
+                    <Title>{t("alerts.sidebar.relatedServices")}</Title>
                     <TopologySearchProvider>
                       <TopologyMap
                         providerIds={alert.providerId ? [alert.providerId] : []}

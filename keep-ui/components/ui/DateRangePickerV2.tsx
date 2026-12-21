@@ -15,6 +15,7 @@ import {
 import { format } from "date-fns";
 import { type DateRange } from "react-day-picker";
 import clsx from "clsx";
+import { useI18n } from "@/shared/lib/i18n";
 
 const ONE_MINUTE = 60 * 1000;
 const ONE_HOUR = 60 * ONE_MINUTE;
@@ -104,6 +105,8 @@ export default function EnhancedDateRangePickerV2({
   pausedByDefault = true,
   enableYearNavigation = false,
 }: EnhancedDateRangePickerV2Props) {
+  const { locale } = useI18n();
+  const tr = (en: string, zh: string) => (locale === "zh-CN" ? zh : en);
   const [showCalendar, setShowCalendar] = useState(false);
   const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -119,7 +122,7 @@ export default function EnhancedDateRangePickerV2({
       [
         {
           badge: "15m",
-          label: "Past 15 minutes",
+          label: tr("Past 15 minutes", "过去 15 分钟"),
           value: () =>
             ({
               type: "relative",
@@ -129,7 +132,7 @@ export default function EnhancedDateRangePickerV2({
         },
         {
           badge: "1h",
-          label: "Past hour",
+          label: tr("Past hour", "过去 1 小时"),
           value: () =>
             ({
               type: "relative",
@@ -139,7 +142,7 @@ export default function EnhancedDateRangePickerV2({
         },
         {
           badge: "4h",
-          label: "Past 4 hours",
+          label: tr("Past 4 hours", "过去 4 小时"),
           value: () =>
             ({
               type: "relative",
@@ -149,7 +152,7 @@ export default function EnhancedDateRangePickerV2({
         },
         {
           badge: "1d",
-          label: "Past day",
+          label: tr("Past day", "过去 1 天"),
           value: () =>
             ({
               type: "relative",
@@ -159,7 +162,7 @@ export default function EnhancedDateRangePickerV2({
         },
         {
           badge: "2d",
-          label: "Past 2 days",
+          label: tr("Past 2 days", "过去 2 天"),
           value: () =>
             ({
               type: "relative",
@@ -169,7 +172,7 @@ export default function EnhancedDateRangePickerV2({
         },
         {
           badge: "3d",
-          label: "Past 3 days",
+          label: tr("Past 3 days", "过去 3 天"),
           value: () =>
             ({
               type: "relative",
@@ -179,7 +182,7 @@ export default function EnhancedDateRangePickerV2({
         },
         {
           badge: "7d",
-          label: "Past 7 days",
+          label: tr("Past 7 days", "过去 7 天"),
           value: () =>
             ({
               type: "relative",
@@ -189,7 +192,7 @@ export default function EnhancedDateRangePickerV2({
         },
         {
           badge: "15d",
-          label: "Past 15 days",
+          label: tr("Past 15 days", "过去 15 天"),
           value: () =>
             ({
               type: "relative",
@@ -199,7 +202,7 @@ export default function EnhancedDateRangePickerV2({
         },
         {
           badge: "30d",
-          label: "Past 30 days",
+          label: tr("Past 30 days", "过去 30 天"),
           value: () =>
             ({
               type: "relative",
@@ -209,7 +212,7 @@ export default function EnhancedDateRangePickerV2({
         },
         {
           badge: "all",
-          label: "All time",
+          label: tr("All time", "全部时间"),
           value: () =>
             ({
               type: "all-time",
@@ -217,82 +220,82 @@ export default function EnhancedDateRangePickerV2({
             }) as AllTimeFrame,
         },
       ] as TimePreset[],
-    []
+    [locale]
   );
 
   const categories = useMemo<CategoryPreset[]>(
     () => [
       {
-        title: "Relative Time",
+        title: tr("Relative Time", "相对时间"),
         options: [
           {
             badge: "30m",
-            label: "Past 30 minutes",
+            label: tr("Past 30 minutes", "过去 30 分钟"),
             value: () => ({
               type: "relative",
               deltaMs: 30 * ONE_MINUTE,
-              name: "Past 30 minutes",
+              name: tr("Past 30 minutes", "过去 30 分钟"),
               isPaused: true,
             }),
           },
           {
             badge: "45m",
-            label: "Past 45 minutes",
+            label: tr("Past 45 minutes", "过去 45 分钟"),
             value: () => ({
               type: "relative",
               deltaMs: 45 * ONE_MINUTE,
-              name: "Past 45 minutes",
+              name: tr("Past 45 minutes", "过去 45 分钟"),
               isPaused: true,
             }),
           },
           {
             badge: "2h",
-            label: "Past 2 hours",
+            label: tr("Past 2 hours", "过去 2 小时"),
             value: () => ({
               type: "relative",
               deltaMs: 2 * ONE_HOUR,
-              name: "Past 2 hours",
+              name: tr("Past 2 hours", "过去 2 小时"),
               isPaused: true,
             }),
           },
           {
             badge: "6h",
-            label: "Past 6 hours",
+            label: tr("Past 6 hours", "过去 6 小时"),
             value: () => ({
               type: "relative",
               deltaMs: 6 * ONE_HOUR,
-              name: "Past 6 hours",
+              name: tr("Past 6 hours", "过去 6 小时"),
               isPaused: true,
             }),
           },
           {
             badge: "6d",
-            label: "Past 6 days",
+            label: tr("Past 6 days", "过去 6 天"),
             value: () => ({
               type: "relative",
               deltaMs: 6 * ONE_DAY,
-              name: "Past 6 days",
+              name: tr("Past 6 days", "过去 6 天"),
               isPaused: true,
             }),
           },
           {
             badge: "60d",
-            label: "Past 60 days",
+            label: tr("Past 60 days", "过去 60 天"),
             value: () => ({
               type: "relative",
               deltaMs: 60 * ONE_DAY,
-              name: "Past 60 days",
+              name: tr("Past 60 days", "过去 60 天"),
               isPaused: true,
             }),
           },
         ],
       },
       {
-        title: "Fixed Time",
+        title: tr("Fixed Time", "固定时间"),
         options: [
           {
             badge: "today",
-            label: "Today",
+            label: tr("Today", "今天"),
             value: () =>
               ({
                 type: "absolute",
@@ -302,7 +305,7 @@ export default function EnhancedDateRangePickerV2({
           },
           {
             badge: "week",
-            label: "This Week",
+            label: tr("This Week", "本周"),
             value: () =>
               ({
                 type: "absolute",
@@ -313,7 +316,7 @@ export default function EnhancedDateRangePickerV2({
         ],
       },
     ],
-    []
+    [locale]
   );
 
   const relativePresetsMapped = useMemo(() => {
@@ -382,11 +385,11 @@ export default function EnhancedDateRangePickerV2({
     switch (timeFrame.type) {
       case "relative": {
         const timePreset = relativePresetsMapped.get(timeFrame.deltaMs);
-        let optionText = timePreset?.label || "custom";
-        let badgeText = timePreset?.badge || "custom";
+        let optionText = timePreset?.label || tr("custom", "自定义");
+        let badgeText = timePreset?.badge || tr("custom", "自定义");
 
         if (!timeFrame.isPaused) {
-          badgeText = "Live";
+          badgeText = tr("Live", "实时");
         }
 
         return { badgeText, optionText };
@@ -406,8 +409,8 @@ export default function EnhancedDateRangePickerV2({
         };
       case "all-time":
         return {
-          badgeText: "All",
-          optionText: "All time",
+          badgeText: tr("All", "全部"),
+          optionText: tr("All time", "全部时间"),
         };
     }
   }, [timeFrame, relativePresetsMapped]);
@@ -458,7 +461,7 @@ export default function EnhancedDateRangePickerV2({
               >
                 {selectedTimeFrameInfo.badgeText}
               </Badge>
-              <span className="text-gray-900 text-left translate-y-[1px] min-w-[300px]">
+              <span className="text-gray-900 text-left translate-y-[1px] min-w-0 sm:min-w-[300px] truncate">
                 <Text>{selectedTimeFrameInfo.optionText}</Text>
               </span>
               <ChevronDown className="w-4 h-4 ml-auto text-gray-500" />
@@ -507,7 +510,7 @@ export default function EnhancedDateRangePickerV2({
                         <CalendarIcon size={16} />
                       </Badge>
                       <span className="text-gray-900 text-sm">
-                        Select from calendar...
+                        {tr("Select from calendar...", "从日历选择...")}
                       </span>
                     </div>
                   </Button>

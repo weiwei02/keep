@@ -9,6 +9,7 @@ import {
 } from "@tremor/react";
 import clsx from "clsx";
 import { useAlertTableTheme } from "@/entities/alerts/model";
+import { useI18n } from "@/shared/lib/i18n";
 
 export const predefinedThemes = {
   Transparent: {
@@ -47,6 +48,7 @@ export const AlertTableThemeSelection = ({
 }: {
   onClose?: () => void;
 }) => {
+  const { t } = useI18n();
   const { setTheme } = useAlertTableTheme();
   const [selectedTab, setSelectedTab] = useState<ThemeName>("Transparent");
 
@@ -67,13 +69,13 @@ export const AlertTableThemeSelection = ({
   return (
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-hidden flex flex-col">
-        <span className="text-gray-400 text-sm mb-2">Set theme colors</span>
+        <span className="text-gray-400 text-sm mb-2">{t("alerts.tableSettings.setThemeColors")}</span>
         <div className="flex-1 overflow-y-auto">
           <TabGroup onIndexChange={handleTabChange}>
             <TabList data-testid="theme-tab-list">
-              <Tab>Transparent</Tab>
-              <Tab>Keep</Tab>
-              <Tab>Basic</Tab>
+              <Tab>{t("alerts.tableSettings.transparent")}</Tab>
+              <Tab>{t("alerts.tableSettings.keepTheme")}</Tab>
+              <Tab>{t("alerts.tableSettings.basic")}</Tab>
             </TabList>
             <TabPanels>
               {Object.keys(predefinedThemes).map((themeName) => (
@@ -106,7 +108,7 @@ export const AlertTableThemeSelection = ({
         color="orange"
         onClick={onApplyTheme}
       >
-        Apply theme
+        {t("alerts.tableSettings.applyTheme")}
       </Button>
     </div>
   );

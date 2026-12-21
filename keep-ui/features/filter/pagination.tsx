@@ -10,6 +10,7 @@ import { Button, Text } from "@tremor/react";
 import { SingleValueProps, components, GroupBase } from "react-select";
 import { Select } from "@/shared/ui";
 import { useMemo } from "react";
+import { useI18n } from "@/shared/lib/i18n";
 
 export interface PaginationState {
   limit: number;
@@ -50,6 +51,7 @@ export function Pagination({
   onStateChange,
   onRefresh,
 }: Props) {
+  const { t } = useI18n();
   const pageSizeOptionsMemoized = useMemo(
     () => pageSizeOptions || [20, 50, 100],
     [pageSizeOptions]
@@ -79,9 +81,9 @@ export function Pagination({
   }
 
   return (
-    <div className="flex justify-between items-center">
+    <div className="flex flex-col gap-2 sm:flex-row sm:justify-between sm:items-center">
       <Text>
-        Showing {pagesCount === 0 ? 0 : pageIndex + 1} of {pagesCount}
+        {t("pagination.showing", { page: pagesCount === 0 ? 0 : pageIndex + 1, pages: pagesCount })}
       </Text>
       <div className="flex gap-1">
         <Select
@@ -142,7 +144,7 @@ export function Pagination({
             disabled={isRefreshing}
             loading={isRefreshing}
             onClick={async () => onRefresh?.()}
-            title="Refresh"
+            title={t("pagination.refresh")}
           />
         )}
       </div>

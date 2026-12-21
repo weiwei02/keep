@@ -5,6 +5,7 @@ import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import { useEffect } from "react";
 import { getCommonPinningStylesAndClassNames } from "@/shared/ui";
+import { useI18n } from "@/shared/lib/i18n";
 import { RowStyle } from "@/entities/alerts/model/useAlertRowStyle";
 import {
   getRowClassName,
@@ -34,6 +35,7 @@ export const GroupedRow = ({
   onToggleExpanded,
   onGroupInitialized,
 }: GroupedRowProps) => {
+  const { t } = useI18n();
   const groupKey = row.id;
 
   // Initialize the group when component mounts
@@ -48,13 +50,13 @@ export const GroupedRow = ({
 
     let groupValue = groupingColumnId
       ? row.getValue(groupingColumnId)
-      : "Unknown Group";
+      : t("alerts.table.unknownGroup");
 
     if (groupingColumnId === "incident") {
       const incidentsDto = row.original.incident_dto;
       const incidentIds = row.getValue(groupingColumnId);
       if (!incidentIds || incidentIds === "undefined") {
-        groupValue = "No Incidents";
+        groupValue = t("alerts.table.noIncidents");
       } else {
         groupValue = incidentsDto
           ?.map((incident) => {
