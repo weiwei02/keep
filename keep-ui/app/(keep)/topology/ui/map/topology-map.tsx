@@ -574,9 +574,9 @@ export function TopologyMap({
   return (
     <>
       <div className="flex flex-col gap-4 h-full">
-        <div className="flex justify-between gap-4 items-center">
+        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:justify-between sm:items-center">
           <TopologySearchAutocomplete
-            wrapperClassName="w-full flex-1"
+            wrapperClassName="w-full min-w-0 flex-1"
             includeApplications={true}
             providerIds={providerIds}
             services={services}
@@ -585,7 +585,7 @@ export function TopologyMap({
             onSelect={handleSelectFromSearch}
           />
           {/* Using z-index to overflow the manage selection component */}
-          <div className="basis-1/3 relative z-30">
+          <div className="w-full sm:w-auto sm:basis-1/3 sm:min-w-[180px] relative z-30">
             <MultiSelect
               placeholder="Show application"
               value={selectedApplicationIds}
@@ -599,7 +599,7 @@ export function TopologyMap({
               ))}
             </MultiSelect>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               onClick={() => setIsSidePanelOpen(true)}
               color="orange"
@@ -630,11 +630,11 @@ export function TopologyMap({
           />
 
           {!standalone ? (
-            <div>
+            <div className="w-full sm:w-auto">
               <Link
                 icon={ArrowUpRightIcon}
                 iconPosition="right"
-                className="mr-2"
+                className="mr-2 whitespace-nowrap"
                 href="/topology"
               >
                 Full topology map

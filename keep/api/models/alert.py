@@ -367,6 +367,9 @@ class DismissRequestBody(BaseModel):
 class EnrichAlertNoteRequestBody(BaseModel):
     note: str
     fingerprint: str
+    # Optional comment target. Existing callers omit this and keep the legacy
+    # alert note behavior; AI diagnosis feedback uses target="ai_diagnosis".
+    target: Optional[str] = None
 
 
 class EnrichAlertRequestBody(BaseModel):

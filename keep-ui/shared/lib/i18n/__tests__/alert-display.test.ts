@@ -3,6 +3,7 @@ import {
   buildAlertSummary,
   formatAlertMessage,
   getAlertContextFields,
+  getAlertTimestampForTimeline,
   getAlertExplanation,
   humanizeTrigger,
   localizeAlertName,
@@ -110,6 +111,18 @@ describe("alert display helpers", () => {
     expect(md).not.toContain("地域: ap-guangzhou");
   });
 
+  it("cleans markdown in alert summaries without repeating the explanation", () => {
+    const alert = makeAlert({
+      name: "Cube集群容量预警 - 新加坡（运维）",
+      description:
+        "**告警说明**：控制面元数据、Redis、容量或实例对账异常（新加坡（ap-singapore），P2 提示）\n\n**关键信息**\n- 地域：新加坡",
+    });
+    const summary = buildAlertSummary(alert, "zh-CN");
+    expect(summary).not.toContain("**");
+    expect(summary).not.toContain("告警说明");
+    expect(summary.split("控制面元数据").length - 1).toBe(1);
+  });
+
   it("preserves custom non-CLS descriptions while adding readable context", () => {
     const alert = makeAlert({ name: "Disk usage high", description: "Disk usage on host-a is 95%", message: "95% used" });
     const md = buildAlertDescriptionMarkdown(alert, "zh-CN");
@@ -162,5 +175,38 @@ describe("alert display helpers", () => {
     );
     expect(enriched.action).toBe("告警补全");
     expect(enriched.description).toContain("根因定位");
+
+    expect(
+      localizeAuditEvent(
+        { action: "A comment was added to the alert", description: "AI 诊断评论：根因不是网络问题" },
+        "zh-CN"
+      )
+    ).toEqual({ action: "评论 AI 诊断", description: "根因不是网络问题" });
+
+    expect(
+      localizeAuditEvent(
+        { action: "A comment was added to the alert", description: "请关注这个告警" },
+        "zh-CN"
+      )
+    ).toEqual({ action: "添加告警备注", description: "请关注这个告警" });
+  });
+
+  it("reads the AI diagnosis timestamp for timeline entries", () => {
+    expect(
+      getAlertTimestampForTimeline(
+        makeAlert({
+          ai_diagnosis_time: "2026-12-21T10:05:00Z",
+          lastReceived: new Date("2026-12-21T10:00:00Z"),
+        })
+      )
+    ).toBe("2026-12-21T10:05:00Z");
+    expect(
+      getAlertTimestampForTimeline(
+        makeAlert({
+          knot_triage_time: "2026-12-21T10:03:00Z",
+          lastReceived: new Date("2026-12-21T10:00:00Z"),
+        })
+      )
+    ).toBe("2026-12-21T10:03:00Z");
   });
 });

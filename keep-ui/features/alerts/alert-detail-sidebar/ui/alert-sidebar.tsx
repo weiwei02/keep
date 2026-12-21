@@ -4,6 +4,7 @@ import { AlertDto } from "@/entities/alerts/model";
 import { Button, Title, Divider } from "@tremor/react";
 import { IoMdClose } from "react-icons/io";
 import { AlertTimeline } from "./alert-timeline";
+import { AiDiagnosisField, RawLogsField } from "./alert-insight-fields";
 import { useAlerts } from "@/entities/alerts/model/useAlerts";
 import { TopologyMap } from "@/app/(keep)/topology/ui/map";
 import { TopologySearchProvider } from "@/app/(keep)/topology/TopologySearchContext";
@@ -195,6 +196,28 @@ export const AlertSidebar = ({
                   );
                 })()}
                 <div className="space-y-2">
+                  {alert.ai_diagnosis ||
+                  alert.knot_diagnosis ||
+                  alert.ai_diagnosis_status ||
+                  alert.knot_status ||
+                  alert.raw_logs ||
+                  alert.raw_logs_status ||
+                  alert.raw_logs_count ? (
+                    <div className="space-y-4">
+                      {alert.raw_logs || alert.raw_logs_status ? (
+                        <RawLogsField alert={alert} />
+                      ) : null}
+                      {alert.ai_diagnosis ||
+                      alert.knot_diagnosis ||
+                      alert.ai_diagnosis_status ||
+                      alert.knot_status ? (
+                        <AiDiagnosisField
+                          alert={alert}
+                          onCommentSaved={handleRefresh}
+                        />
+                      ) : null}
+                    </div>
+                  ) : null}
                   {(() => {
                     const configuredFields = config?.ALERT_SIDEBAR_FIELDS || [];
                     const enabledFields = getEnabledFields(configuredFields);
@@ -206,6 +229,7 @@ export const AlertSidebar = ({
                       config,
                       handleCopyFingerprint,
                       handleCopyUrl,
+                      onCommentSaved: handleRefresh,
                     };
 
                     const standardFields = enabledFields.map((fieldName) => {
@@ -215,7 +239,9 @@ export const AlertSidebar = ({
                       if (
                         fieldName === "incidents" ||
                         fieldName === "timeline" ||
-                        fieldName === "relatedServices"
+                        fieldName === "relatedServices" ||
+                        fieldName === "aiDiagnosis" ||
+                        fieldName === "rawLogs"
                       ) {
                         return null;
                       }

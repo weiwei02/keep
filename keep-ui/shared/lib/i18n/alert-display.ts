@@ -629,7 +629,11 @@ export function getAlertKeyReason(alert: AlertLike, locale: Locale = "zh-CN"): s
   if (trigger) parts.push(zh ? `触发规则：${humanizeTrigger(trigger, locale)}` : `trigger: ${humanizeTrigger(trigger, locale)}`);
   if (parts.length) return parts.join("；");
   if (typeof alert.description === "string" && alert.description.trim()) {
-    const firstLine = alert.description.trim().split("\n")[0];
+    let firstLine = alert.description.trim().split("\n")[0].trim();
+    firstLine = firstLine
+      .replace(/^\*\*告警说明\*\*[：:]\s*/, "")
+      .replace(/\*\*/g, "")
+      .trim();
     if (firstLine && !/^(地域|触发原文|Trigger)/i.test(firstLine)) return firstLine;
   }
   return "";
@@ -696,6 +700,9 @@ export function buildAlertSummary(alert: AlertLike, locale: Locale = "zh-CN"): s
   const explanation = getAlertExplanation(alert, locale);
   const reason = getAlertKeyReason(alert, locale);
   if (!reason) return explanation.what;
+  if (reason.includes(explanation.what) || explanation.what.includes(reason)) {
+    return explanation.what;
+  }
   return isZh(locale)
     ? `${explanation.what}；${reason}`
     : `${explanation.what}; ${reason}`;
@@ -912,7 +919,12 @@ export function localizeAuditEvent(
       actionZh = "移除告警富化";
       break;
     case "a comment was added to the alert":
-      actionZh = "添加告警备注";
+      if (description.includes("AI 诊断评论")) {
+        actionZh = "评论 AI 诊断";
+        descZh = description.replace(/^AI 诊断评论[：:]\s*/, "");
+      } else {
+        actionZh = "添加告警备注";
+      }
       break;
     case "a comment was removed from the alert":
       actionZh = "删除告警备注";
@@ -959,4 +971,16 @@ export function localizeAuditEvent(
   }
 
   return { action: actionZh, description: descZh };
+}
+
+
+export function getAlertTimestampForTimeline(alert: AlertLike | null | undefined): string {
+  if (!alert) return "";
+  return String(
+    alert.ai_diagnosis_time ??
+      alert.knot_triage_time ??
+      alert.knot_updated_at ??
+      alert.lastReceived ??
+      ""
+  ).trim();
 }

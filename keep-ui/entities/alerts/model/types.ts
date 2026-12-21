@@ -69,6 +69,46 @@ export interface AlertDto {
 
   // From AlertWithIncidentLinkMetadataDto
   is_created_by_ai?: boolean;
+
+  // AI root-cause diagnosis (new generic fields + legacy knot_* fields)
+  ai_diagnosis?: string | null;
+  ai_diagnosis_status?: string | null;
+  ai_diagnosis_agent?: string | null;
+  ai_diagnosis_model?: string | null;
+  ai_diagnosis_time?: string | null;
+  knot_diagnosis?: string | null;
+  knot_status?: string | null;
+  knot_profile?: string | null;
+  knot_agent_name?: string | null;
+  knot_model?: string | null;
+  knot_reasoning_effort?: string | null;
+  knot_conversation_id?: string | null;
+  knot_triage_time?: string | null;
+  knot_trigger_time?: string | null;
+  knot_triage_elapsed_sec?: string | null;
+  knot_updated_at?: string | null;
+
+  // Raw logs fetched from the alert source (structured array or legacy string)
+  raw_logs?: RawLogEntry[] | string | null;
+  raw_logs_status?: string | null;
+  raw_logs_count?: number | null;
+  raw_logs_query?: string | null;
+  raw_logs_error?: string | null;
+  raw_logs_topic?: string | null;
+  raw_logs_topic_name?: string | null;
+  raw_logs_from?: number | null;
+  raw_logs_to?: number | null;
+
+}
+
+export interface RawLogEntry {
+  timestamp?: string;
+  time?: number;
+  source?: string;
+  level?: string;
+  message?: string;
+  raw?: string;
+  [key: string]: any;
 }
 
 export interface AlertToWorkflowExecution {
@@ -108,6 +148,33 @@ export const AlertKnownKeys = [
   "group",
   "extraPayload",
   "note",
+  "ai_diagnosis",
+  "ai_diagnosis_status",
+  "ai_diagnosis_agent",
+  "ai_diagnosis_model",
+  "ai_diagnosis_time",
+  "knot_diagnosis",
+  "knot_status",
+  "knot_profile",
+  "knot_agent_id",
+  "knot_agent_name",
+  "knot_model",
+  "knot_reasoning_effort",
+  "knot_conversation_id",
+  "knot_trigger_time",
+  "knot_triage_time",
+  "knot_notify_time",
+  "knot_triage_elapsed_sec",
+  "knot_updated_at",
+  "raw_logs",
+  "raw_logs_status",
+  "raw_logs_count",
+  "raw_logs_query",
+  "raw_logs_error",
+  "raw_logs_topic",
+  "raw_logs_topic_name",
+  "raw_logs_from",
+  "raw_logs_to",
 ];
 
 export interface ViewedAlert {

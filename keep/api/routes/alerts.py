@@ -29,6 +29,7 @@ from keep.api.core.alerts import (
 )
 from keep.api.core.cel_to_sql.sql_providers.base import CelToSqlException
 from keep.api.core.config import config
+from keep.api.core.db import add_audit
 from keep.api.core.db import dismiss_error_alerts as dismiss_error_alerts_db
 from keep.api.core.db import enrich_alerts_with_incidents
 from keep.api.core.db import get_alert_audit as get_alert_audit_db
@@ -816,6 +817,23 @@ def enrich_alert_note(
     session: Session = Depends(get_session),
 ) -> dict[str, str]:
     logger.info("Enriching alert note", extra={"fingerprint": enrich_data.fingerprint})
+    if enrich_data.target == "ai_diagnosis":
+        note = (enrich_data.note or "").strip()
+        if not note:
+            raise HTTPException(status_code=400, detail="Comment cannot be empty")
+        if not get_alerts_by_fingerprint(
+            authenticated_entity.tenant_id, enrich_data.fingerprint, limit=1
+        ):
+            raise HTTPException(status_code=404, detail="Alert not found")
+        add_audit(
+            authenticated_entity.tenant_id,
+            enrich_data.fingerprint,
+            authenticated_entity.email,
+            ActionType.COMMENT,
+            f"AI 诊断评论：{note}",
+            session=session,
+        )
+        return {"status": "ok"}
     enriched_data = EnrichAlertRequestBody(
         enrichments={"note": enrich_data.note},
         fingerprint=enrich_data.fingerprint,

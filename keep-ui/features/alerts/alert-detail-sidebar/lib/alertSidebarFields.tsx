@@ -16,6 +16,7 @@ import {
   localizeFieldName,
   localizeFacetName,
 } from "@/shared/lib/i18n";
+import { AiDiagnosisField, RawLogsField } from "../ui/alert-insight-fields";
 
 /**
  * Get a nested value from an object using dot notation path
@@ -66,6 +67,8 @@ export type AlertSidebarFieldName =
   | "service"
   | "source"
   | "description"
+  | "aiDiagnosis"
+  | "rawLogs"
   | "message"
   | "labels"
   | "fingerprint"
@@ -80,6 +83,7 @@ export interface AlertSidebarFieldRendererProps {
   config?: any;
   handleCopyFingerprint?: (fingerprint: string) => void;
   handleCopyUrl?: (url: string | undefined) => void;
+  onCommentSaved?: () => void;
 }
 
 export interface AlertSidebarFieldConfig {
@@ -283,6 +287,20 @@ export const alertSidebarFieldsConfig: Record<
     name: "description",
     shouldRender: () => true,
     render: ({ alert }) => <SidebarDescriptionField alert={alert} />,
+  },
+  aiDiagnosis: {
+    name: "aiDiagnosis",
+    shouldRender: (alert) =>
+      !!(alert.ai_diagnosis || alert.knot_diagnosis || alert.ai_diagnosis_status || alert.knot_status),
+    render: ({ alert, onCommentSaved }) => (
+      <AiDiagnosisField alert={alert} onCommentSaved={onCommentSaved} />
+    ),
+  },
+  rawLogs: {
+    name: "rawLogs",
+    shouldRender: (alert) =>
+      !!(alert.raw_logs || alert.raw_logs_status || alert.raw_logs_count),
+    render: ({ alert }) => <RawLogsField alert={alert} />,
   },
   message: {
     name: "message",

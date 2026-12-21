@@ -40,6 +40,8 @@ export function getConfig(): InternalConfig {
     "service",
     "source",
     "description",
+    "aiDiagnosis",
+    "rawLogs",
     "message",
     "labels",
     "fingerprint",
