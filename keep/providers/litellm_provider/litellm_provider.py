@@ -27,6 +27,14 @@ class LitellmProviderAuthConfig:
         },
         default=None,
     )
+    reasoning_effort: str | None = dataclasses.field(
+        metadata={
+            "required": False,
+            "description": "Optional default reasoning_effort for models that support it (e.g. no_think/low/high)",
+            "sensitive": False,
+        },
+        default=None,
+    )
 
 
 class LitellmProvider(BaseProvider):
@@ -80,6 +88,7 @@ class LitellmProvider(BaseProvider):
         model: str = "gpt-3.5-turbo",
         max_tokens: int = 1024,
         structured_output_format: Optional[Dict[str, Any]] = None,
+        reasoning_effort: Optional[str] = None,
     ) -> Dict[str, Any]:
         headers = self._prepare_headers()
         formatted_messages = self._format_messages(prompt)
@@ -91,6 +100,13 @@ class LitellmProvider(BaseProvider):
             "max_tokens": max_tokens,
             "temperature": temperature,
         }
+        effort = (reasoning_effort or "").strip()
+        if not effort:
+            effort = str(
+                getattr(self.authentication_config, "reasoning_effort", None) or ""
+            ).strip()
+        if effort:
+            payload["reasoning_effort"] = effort
 
         # Add structured output format if provided
         if structured_output_format:

@@ -7,6 +7,7 @@ import { Session } from "next-auth";
 import {
   LOCAL_PRESETS_KEY,
   LOCAL_STATIC_PRESETS_KEY,
+  PREFERRED_DYNAMIC_PRESET_ORDER,
   STATIC_PRESETS_NAMES,
 } from "@/entities/presets/model/constants";
 import { Preset } from "@/entities/presets/model/types";
@@ -21,6 +22,21 @@ const checkPresetAccess = (preset: Preset, session: Session) => {
     return true;
   }
   return preset && preset.created_by == session?.user?.email;
+};
+
+
+const applyPreferredDynamicOrder = (presets: Preset[]): Preset[] => {
+  const rank = new Map(
+    PREFERRED_DYNAMIC_PRESET_ORDER.map((name, index) => [name, index])
+  );
+  return [...presets].sort((a, b) => {
+    const ra = rank.has(a.name) ? rank.get(a.name)! : Number.MAX_SAFE_INTEGER;
+    const rb = rank.has(b.name) ? rank.get(b.name)! : Number.MAX_SAFE_INTEGER;
+    if (ra !== rb) {
+      return ra - rb;
+    }
+    return a.name.localeCompare(b.name);
+  });
 };
 
 const combineOrder = (serverPresets: Preset[], localPresets: Preset[]) => {
@@ -60,11 +76,13 @@ export const usePresets = ({ filters, ...options }: UsePresetsOptions = {}) => {
       }
       // TODO: if the new preset coming from the server is not in the local storage, add it to the local storage
       // Keep the order from the local storage, update the data from the server
-      const newDynamicPresets = combineOrder(
-        presets
-          .filter((preset) => !STATIC_PRESETS_NAMES.includes(preset.name))
-          .filter((preset) => checkPresetAccess(preset, session)),
-        localDynamicPresets
+      const newDynamicPresets = applyPreferredDynamicOrder(
+        combineOrder(
+          presets
+            .filter((preset) => !STATIC_PRESETS_NAMES.includes(preset.name))
+            .filter((preset) => checkPresetAccess(preset, session)),
+          localDynamicPresets
+        )
       );
       // Only update if the array actually changed
       if (!isEqual(newDynamicPresets, localDynamicPresets)) {
@@ -114,7 +132,9 @@ export const usePresets = ({ filters, ...options }: UsePresetsOptions = {}) => {
     const dynamicPresets = allPresets
       .filter((preset) => !STATIC_PRESETS_NAMES.includes(preset.name))
       .filter((preset) => checkPresetAccess(preset, session));
-    return combineOrder(dynamicPresets, localDynamicPresets);
+    return applyPreferredDynamicOrder(
+      combineOrder(dynamicPresets, localDynamicPresets)
+    );
   }, [allPresets, error, localDynamicPresets, session]);
 
   const staticPresets = useMemo(() => {

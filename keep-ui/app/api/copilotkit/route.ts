@@ -9,9 +9,38 @@ import { NextRequest } from "next/server";
 export const POST = async (req: NextRequest) => {
   function initializeCopilotRuntime() {
     try {
+      const apiKey =
+        process.env.OPEN_AI_API_KEY || process.env.OPENAI_API_KEY || "";
+      const baseURL =
+        process.env.OPENAI_BASE_URL || process.env.OPEN_AI_BASE_URL || undefined;
+      const reasoningEffort = (
+        process.env.OPENAI_REASONING_EFFORT ||
+        process.env.OPEN_AI_REASONING_EFFORT ||
+        ""
+      ).trim();
+
       const openai = new OpenAI({
         organization: process.env.OPEN_AI_ORGANIZATION_ID,
-        apiKey: process.env.OPEN_AI_API_KEY,
+        apiKey,
+        ...(baseURL ? { baseURL } : {}),
+        ...(reasoningEffort
+          ? {
+              fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
+                if (init?.body && typeof init.body === "string") {
+                  try {
+                    const body = JSON.parse(init.body);
+                    if (body && typeof body === "object" && !body.reasoning_effort) {
+                      body.reasoning_effort = reasoningEffort;
+                      init = { ...init, body: JSON.stringify(body) };
+                    }
+                  } catch {
+                    // keep original body on parse failure
+                  }
+                }
+                return fetch(input, init);
+              },
+            }
+          : {}),
       });
       const serviceAdapter = new OpenAIAdapter({
         openai,
