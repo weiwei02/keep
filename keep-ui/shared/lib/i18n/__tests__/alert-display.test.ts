@@ -11,6 +11,8 @@ import {
   localizeFacetName,
   localizeSeverity,
   localizeStatus,
+  alertRegionLabel,
+  isZiyanAlert,
 } from "../alert-display";
 
 const makeAlert = (overrides: Record<string, any> = {}) =>
@@ -208,5 +210,41 @@ describe("alert display helpers", () => {
         })
       )
     ).toBe("2026-12-21T10:03:00Z");
+  });
+});
+
+
+describe("alertRegionLabel ziyuan", () => {
+  it("marks Guangzhou ziyuan from name prefix", () => {
+    expect(
+      alertRegionLabel(
+        { name: "[自研] cubelet-创建失败-广州", region: "ap-guangzhou", region_cn: "广州" },
+        "zh-CN"
+      )
+    ).toContain("广州自研");
+  });
+
+  it("marks Shanghai ziyuan from zy topic", () => {
+    expect(
+      alertRegionLabel(
+        { name: "cubelet-x", region: "ap-shanghai", topic_name: "cube-req-zy-log" },
+        "zh-CN"
+      )
+    ).toContain("上海自研");
+  });
+
+  it("keeps public Guangzhou unchanged", () => {
+    expect(
+      alertRegionLabel(
+        { name: "cubelet-创建失败-广州", region: "ap-guangzhou", topic_name: "cube-req-log" },
+        "zh-CN"
+      )
+    ).toBe("广州（ap-guangzhou）");
+  });
+
+  it("detects ziyuan", () => {
+    expect(isZiyanAlert({ name: "[自研] x" })).toBe(true);
+    expect(isZiyanAlert({ topic_name: "cube-stat-zy-log" })).toBe(true);
+    expect(isZiyanAlert({ name: "x", topic_name: "cube-req-log" })).toBe(false);
   });
 });

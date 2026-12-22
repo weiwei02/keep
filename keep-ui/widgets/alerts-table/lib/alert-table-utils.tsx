@@ -57,7 +57,7 @@ import {
   getColumnDisplayName,
 } from "@/widgets/alerts-table/ui/alert-table-column-rename";
 import { useProviders } from "@/utils/hooks/useProviders";
-import { useI18n, buildAlertSummary, localizeFieldName, localizeStatus, regionLabel } from "@/shared/lib/i18n";
+import { useI18n, buildAlertSummary, localizeFieldName, localizeStatus, alertRegionLabel } from "@/shared/lib/i18n";
 
 export const DEFAULT_COLS = [
   "severity",
@@ -625,21 +625,7 @@ export const useAlertTableCols = (
 
 
     columnHelper.accessor(
-      (row) => {
-        const anyRow = row as AlertDto & {
-          region?: string;
-          region_cn?: string;
-          labels?: Record<string, unknown> | null;
-        };
-        const raw =
-          anyRow.region_cn ||
-          anyRow.region ||
-          (typeof anyRow.labels?.region === "string"
-            ? anyRow.labels.region
-            : "") ||
-          "";
-        return regionLabel(String(raw || ""), locale);
-      },
+      (row) => alertRegionLabel(row, locale),
       {
         id: "region",
         header: getColumnDisplayName(
@@ -648,9 +634,9 @@ export const useAlertTableCols = (
           columnRenameMapping
         ),
         enableGrouping: true,
-        minSize: 110,
-        maxSize: 160,
-        size: 120,
+        minSize: 120,
+        maxSize: 180,
+        size: 140,
         cell: (context) => {
           const value = context.getValue<string>();
           if (!value) {

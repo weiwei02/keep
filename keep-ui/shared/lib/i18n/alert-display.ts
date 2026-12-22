@@ -35,6 +35,47 @@ export function regionLabel(region: string | null | undefined, locale: Locale = 
   return raw;
 }
 
+
+export function isZiyanAlert(alert: AlertLike | null | undefined): boolean {
+  if (!alert) return false;
+  const name = String(alert.name ?? alert.title_cn ?? "");
+  if (name.includes("[自研]") || name.includes("自研")) return true;
+  const topic = String(
+    alert.topic_name ??
+      (alert.labels && typeof alert.labels === "object"
+        ? (alert.labels as Record<string, unknown>).topic_name
+        : "") ??
+      ""
+  );
+  return /-zy-|_zy_|-zy$/i.test(topic);
+}
+
+export function alertRegionLabel(
+  alert: AlertLike | null | undefined,
+  locale: Locale = "zh-CN"
+): string {
+  if (!alert) return "";
+  const code = String(alert.region ?? alert.labels?.region ?? "").trim();
+  const cn = String(alert.region_cn ?? alert.labels?.region_cn ?? "").trim();
+  // Prefer already-correct collector labels such as 广州自研.
+  if (cn && cn.includes("自研")) {
+    return code && !cn.includes(code) ? (isZh(locale) ? `${cn}（${code}）` : `${cn} (${code})`) : cn;
+  }
+  const baseSource = code || cn;
+  let label = regionLabel(baseSource, locale);
+  if (!label) return "";
+  if (isZiyanAlert(alert) && !label.includes("自研")) {
+    // 广州（ap-guangzhou） -> 广州自研（ap-guangzhou）
+    if (isZh(locale)) {
+      label = label.replace(/^([^（(]+)/, "$1自研");
+    } else {
+      label = label.replace(/^([^(]+)/, "$1 Ziyan");
+    }
+  }
+  return label;
+}
+
+
 const SEVERITY_LABELS: Record<string, { zh: string; en: string }> = {
   critical: { zh: "致命", en: "Critical" },
   high: { zh: "高危", en: "High" },
@@ -437,9 +478,8 @@ export function getAlertExplanation(alert: AlertLike, locale: Locale = "zh-CN"):
   const topic = (getField(alert, "topic_name") || "").toLowerCase();
   const zh = isZh(locale);
 
-  const region = cleanValue(alert.region_cn) || cleanValue(alert.region);
-  const regionText = region ? regionLabel(region, locale) : "";
-  const regionShort = regionText.replace(/（.*）$/, "");
+  const regionText = alertRegionLabel(alert, locale) || cleanValue(alert.region_cn) || (cleanValue(alert.region) ? regionLabel(cleanValue(alert.region), locale) : "");
+  const regionShort = regionText.replace(/（.*）$/, "").replace(/ \(.*\)$/, "");
   const tierRaw = getField(alert, "tier");
   const severityRaw = String(alert.severity ?? "");
   const tierText = tierRaw ? localizeSeverity(tierRaw, locale) : localizeSeverity(severityRaw, locale);
@@ -649,11 +689,9 @@ export function getAlertContextFields(
     if (value) rows.push({ label, value });
   };
 
-  const region = getField(alert, "region");
-  const regionCn = cleanValue(alert.region_cn) || (region ? regionLabel(region, locale) : "");
+  const regionCn = alertRegionLabel(alert, locale) || cleanValue(alert.region_cn) || (getField(alert, "region") ? regionLabel(getField(alert, "region"), locale) : "");
   if (regionCn) {
-    const value = regionCn.includes(region) || !region ? regionCn : `${regionCn}（${region}）`;
-    push(zh ? "地域" : "Region", value);
+    push(zh ? "地域" : "Region", regionCn);
   }
   push(zh ? "告警等级" : "Tier", localizeSeverity(getField(alert, "tier") || String(alert.severity ?? ""), locale));
   push(zh ? "所属模块" : "Module", mapModule(getField(alert, "module"), locale));
