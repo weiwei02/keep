@@ -57,7 +57,7 @@ import {
   getColumnDisplayName,
 } from "@/widgets/alerts-table/ui/alert-table-column-rename";
 import { useProviders } from "@/utils/hooks/useProviders";
-import { useI18n, buildAlertSummary, localizeFieldName, localizeStatus } from "@/shared/lib/i18n";
+import { useI18n, buildAlertSummary, localizeFieldName, localizeStatus, regionLabel } from "@/shared/lib/i18n";
 
 export const DEFAULT_COLS = [
   "severity",
@@ -66,6 +66,7 @@ export const DEFAULT_COLS = [
   "source",
   "status",
   "name",
+  "region",
   "description",
   "lastReceived",
   "alertMenu",
@@ -621,6 +622,48 @@ export const useAlertTableCols = (
         thClassName: "name-cell",
       },
     }),
+
+
+    columnHelper.accessor(
+      (row) => {
+        const anyRow = row as AlertDto & {
+          region?: string;
+          region_cn?: string;
+          labels?: Record<string, unknown> | null;
+        };
+        const raw =
+          anyRow.region_cn ||
+          anyRow.region ||
+          (typeof anyRow.labels?.region === "string"
+            ? anyRow.labels.region
+            : "") ||
+          "";
+        return regionLabel(String(raw || ""), locale);
+      },
+      {
+        id: "region",
+        header: getColumnDisplayName(
+          "region",
+          t("alerts.region"),
+          columnRenameMapping
+        ),
+        enableGrouping: true,
+        minSize: 110,
+        maxSize: 160,
+        size: 120,
+        cell: (context) => {
+          const value = context.getValue<string>();
+          if (!value) {
+            return "";
+          }
+          return (
+            <div className="whitespace-nowrap text-sm text-gray-700 dark:text-gray-200">
+              {value}
+            </div>
+          );
+        },
+      }
+    ),
 
     columnHelper.accessor("description", {
       id: "description",

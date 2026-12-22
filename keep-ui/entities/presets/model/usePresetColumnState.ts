@@ -12,6 +12,24 @@ import {
 import { STATIC_PRESETS_NAMES, STATIC_PRESET_IDS } from "./constants";
 import { ColumnConfiguration } from "./types";
 
+
+const ensureDefaultRegionColumn = (
+  visibility: VisibilityState,
+  order: ColumnOrderState
+): { visibility: VisibilityState; order: ColumnOrderState } => {
+  const nextVisibility = { ...visibility };
+  if (!("region" in nextVisibility)) {
+    nextVisibility.region = true;
+  }
+  let nextOrder = order;
+  if (!nextOrder.includes("region")) {
+    const nameIdx = nextOrder.indexOf("name");
+    nextOrder = [...nextOrder];
+    nextOrder.splice(nameIdx >= 0 ? nameIdx + 1 : 0, 0, "region");
+  }
+  return { visibility: nextVisibility, order: nextOrder };
+};
+
 interface UsePresetColumnStateOptions {
   presetName: string;
   presetId?: string;
@@ -70,31 +88,50 @@ export const usePresetColumnState = ({
   const columnVisibility = useMemo(() => {
     // If we shouldn't use backend or there's an error, use local storage immediately
     if (!shouldUseBackend || error) {
-      return localColumnVisibility;
+      return ensureDefaultRegionColumn(localColumnVisibility, localColumnOrder)
+        .visibility;
     }
     // If backend is loading, return defaults to avoid blocking render
     // Once loaded, backend config will be used
-    return {
-      ...DEFAULT_COLS_VISIBILITY,
-      ...(columnConfig?.column_visibility || {}),
-    };
+    return ensureDefaultRegionColumn(
+      {
+        ...DEFAULT_COLS_VISIBILITY,
+        ...(columnConfig?.column_visibility || {}),
+      },
+      columnConfig?.column_order || DEFAULT_COLS
+    ).visibility;
   }, [
     shouldUseBackend,
     columnConfig?.column_visibility,
+    columnConfig?.column_order,
     localColumnVisibility,
+    localColumnOrder,
     error,
   ]);
 
   const columnOrder = useMemo(() => {
     // If we shouldn't use backend or there's an error, use local storage immediately
     if (!shouldUseBackend || error) {
-      return localColumnOrder;
+      return ensureDefaultRegionColumn(localColumnVisibility, localColumnOrder)
+        .order;
     }
     // For backend presets, use backend order if available, otherwise default
-    return columnConfig?.column_order && columnConfig.column_order.length > 0
-      ? columnConfig.column_order
-      : DEFAULT_COLS;
-  }, [shouldUseBackend, columnConfig?.column_order, localColumnOrder, error]);
+    const baseOrder =
+      columnConfig?.column_order && columnConfig.column_order.length > 0
+        ? columnConfig.column_order
+        : DEFAULT_COLS;
+    return ensureDefaultRegionColumn(
+      columnConfig?.column_visibility || DEFAULT_COLS_VISIBILITY,
+      baseOrder
+    ).order;
+  }, [
+    shouldUseBackend,
+    columnConfig?.column_order,
+    columnConfig?.column_visibility,
+    localColumnOrder,
+    localColumnVisibility,
+    error,
+  ]);
 
   const columnRenameMapping = useMemo(() => {
     // If we shouldn't use backend or there's an error, use local storage immediately

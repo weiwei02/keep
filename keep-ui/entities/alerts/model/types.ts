@@ -66,6 +66,8 @@ export interface AlertDto {
   incident_dto?: any[];
   alert_query?: string;
   labels?: Record<string, unknown> | null;
+  region?: string;
+  region_cn?: string;
 
   // From AlertWithIncidentLinkMetadataDto
   is_created_by_ai?: boolean;
@@ -128,6 +130,8 @@ export interface AlertToWorkflowExecution {
 export const AlertKnownKeys = [
   "id",
   "name",
+  "region",
+  "region_cn",
   "status",
   "lastReceived",
   "isDuplicate",
