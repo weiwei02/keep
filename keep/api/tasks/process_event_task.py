@@ -658,6 +658,42 @@ def __handle_formatted_events(
     return enriched_formatted_events
 
 
+
+def _infer_provider_type_from_event(event) -> str | None:
+    """Resolve provider type from event payload for generic /alerts/event.
+
+    Deduplication rules are keyed by provider_type. The generic webhook passes
+    provider_type=None, so without this inference custom rules (e.g. tencent-cls)
+    never match and fingerprint_fields configuration is silently ignored.
+    """
+    if event is None:
+        return None
+    if isinstance(event, list):
+        for item in event:
+            inferred = _infer_provider_type_from_event(item)
+            if inferred:
+                return inferred
+        return None
+    if isinstance(event, AlertDto):
+        if event.providerType:
+            return event.providerType
+        if isinstance(event.source, list) and event.source:
+            return event.source[0]
+        if isinstance(event.source, str) and event.source:
+            return event.source
+        return None
+    if isinstance(event, dict):
+        provider_type = event.get("providerType") or event.get("provider_type")
+        if isinstance(provider_type, str) and provider_type.strip():
+            return provider_type.strip()
+        source = event.get("source")
+        if isinstance(source, list) and source and isinstance(source[0], str):
+            return source[0]
+        if isinstance(source, str) and source.strip():
+            return source.strip()
+    return None
+
+
 @processing_time_summary.time()
 def process_event(
     ctx: dict,  # arq context
@@ -675,6 +711,13 @@ def process_event(
 ) -> list[Alert]:
     start_time = time.time()
     job_id = ctx.get("job_id")
+
+    # Generic /alerts/event has provider_type=None; recover it from the payload so
+    # Keep Deduplication rules keyed by provider_type (e.g. tencent-cls) can apply.
+    if not provider_type:
+        inferred = _infer_provider_type_from_event(event)
+        if inferred:
+            provider_type = inferred
 
     extra_dict = {
         "tenant_id": tenant_id,

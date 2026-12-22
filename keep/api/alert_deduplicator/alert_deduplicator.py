@@ -186,12 +186,24 @@ class AlertDeduplicator:
             except AttributeError:
                 self.logger.warning(f"Failed to delete attribute {field} from alert")
         else:
-            alert_attr = field_parts[0]
-            d = copy.deepcopy(getattr(alert, alert_attr))
-            for part in field_parts[1:-1]:
-                d = d[part]
-            del d[field_parts[-1]]
-            setattr(alert, field_parts[0], d)
+            # Nested ignore fields must tolerate missing paths; otherwise a single
+            # optional label (e.g. labels.cnt) aborts the whole ingest.
+            try:
+                alert_attr = field_parts[0]
+                d = copy.deepcopy(getattr(alert, alert_attr))
+                cursor = d
+                for part in field_parts[1:-1]:
+                    if not isinstance(cursor, dict) or part not in cursor:
+                        return alert
+                    cursor = cursor[part]
+                if not isinstance(cursor, dict) or field_parts[-1] not in cursor:
+                    return alert
+                del cursor[field_parts[-1]]
+                setattr(alert, alert_attr, d)
+            except Exception:
+                self.logger.warning(
+                    "Failed to delete nested field %s from alert", field, exc_info=True
+                )
         return alert
 
     def get_deduplication_rules(
