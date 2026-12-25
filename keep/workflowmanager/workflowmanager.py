@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import logging
 import os
 import re
@@ -6,15 +7,20 @@ import typing
 import uuid
 
 import celpy
+from sqlalchemy import func, text
+from sqlmodel import Session, select
 
 from keep.api.core.config import config
 from keep.api.core.db import (
+    engine,
     get_enrichment,
     get_previous_alert_by_fingerprint,
     save_workflow_results,
 )
 from keep.api.core.metrics import workflow_execution_duration
 from keep.api.models.alert import AlertDto, AlertSeverity
+from keep.api.models.db.alert import Alert
+from keep.api.models.db.workflow import WorkflowExecution, WorkflowToAlertExecution
 from keep.api.models.incident import IncidentDto
 from keep.identitymanager.identitymanagerfactory import IdentityManagerTypes
 from keep.providers.providers_factory import ProviderConfigurationException
@@ -284,6 +290,77 @@ class WorkflowManager:
             )
             raise
 
+    @staticmethod
+    def _compute_episode_stats(
+        tenant_id: str,
+        fingerprint: str,
+        gap_sec: int = 3600,
+    ) -> tuple[str | None, int, int]:
+        """Walk recent firing alerts for the same fingerprint in Keep DB.
+
+        Consecutive firings separated by <= gap_sec belong to the same episode,
+        giving true elapsed duration even when CLS flaps firing->resolved->firing.
+        """
+        if not tenant_id or not fingerprint:
+            return None, 0, 0
+        with Session(engine) as session:
+            rows = session.exec(
+                select(Alert.timestamp)
+                .where(Alert.tenant_id == tenant_id)
+                .where(Alert.fingerprint == fingerprint)
+                .where(text("event->>'status' = 'firing'"))
+                .order_by(Alert.timestamp.desc())
+                .limit(200)
+            ).all()
+        if not rows:
+            return None, 0, 1
+        norm_ts = [
+            ts.astimezone(timezone.utc).replace(tzinfo=None) if ts.tzinfo else ts
+            for ts in rows
+            if ts is not None
+        ]
+        if not norm_ts:
+            return None, 0, 1
+        anchor = norm_ts[0]
+        ep_start = anchor
+        count = 1
+        for prev in norm_ts[1:]:
+            if (ep_start - prev).total_seconds() <= gap_sec:
+                ep_start = prev
+                count += 1
+            else:
+                break
+        duration_min = max(0, int((anchor - ep_start).total_seconds() // 60))
+        return ep_start.isoformat() + "Z", duration_min, count
+
+    @staticmethod
+    def _compute_last_notified_gap_sec(
+        tenant_id: str,
+        workflow_id: str,
+        fingerprint: str,
+        now_utc: datetime,
+    ) -> int:
+        """Seconds since this workflow last executed for this fingerprint (success/in_progress)."""
+        if not tenant_id or not workflow_id or not fingerprint:
+            return 999999999
+        with Session(engine) as session:
+            last_started = session.exec(
+                select(func.max(WorkflowExecution.started))
+                .join(
+                    WorkflowToAlertExecution,
+                    WorkflowToAlertExecution.workflow_execution_id == WorkflowExecution.id,
+                )
+                .where(WorkflowExecution.tenant_id == tenant_id)
+                .where(WorkflowExecution.workflow_id == str(workflow_id))
+                .where(WorkflowToAlertExecution.alert_fingerprint == fingerprint)
+                .where(WorkflowExecution.status.in_(["success", "in_progress"]))
+            ).first()
+        if not last_started:
+            return 999999999
+        if last_started.tzinfo:
+            last_started = last_started.astimezone(timezone.utc).replace(tzinfo=None)
+        return max(0, int((now_utc - last_started).total_seconds()))
+
     def insert_events(self, tenant_id, events: typing.List[AlertDto | IncidentDto]):
         if not events:
             return
@@ -311,7 +388,25 @@ class WorkflowManager:
 
             parsed_workflows.append((workflow_model, workflow))
 
+        batch_dispatched: dict[tuple[str, str], datetime] = {}
         for event in events:
+            ev_status = getattr(event, "status", "")
+            ev_status_str = ev_status.value if hasattr(ev_status, "value") else str(ev_status)
+            if ev_status_str.lower() == "firing" and getattr(event, "fingerprint", ""):
+                try:
+                    ep_started_at, ep_duration_min, ep_firing_count = self._compute_episode_stats(
+                        tenant_id, event.fingerprint
+                    )
+                except Exception:
+                    self.logger.warning(
+                        "Failed to compute episode stats; defaulting to single firing",
+                        extra={"tenant_id": tenant_id, "fingerprint": getattr(event, "fingerprint", "")},
+                    )
+                    ep_started_at, ep_duration_min, ep_firing_count = None, 0, 1
+                if ep_started_at:
+                    setattr(event, "episode_started_at", ep_started_at)
+                setattr(event, "episode_duration_min", ep_duration_min)
+                setattr(event, "episode_firing_count", ep_firing_count)
             for workflow_model, workflow in parsed_workflows:
                 for trigger in workflow.workflow_triggers:
                     # If the trigger is not an alert, it's not relevant for this event.
@@ -438,7 +533,42 @@ class WorkflowManager:
                                 # If severity conversion fails, keep original value
                                 pass
 
-                        activation = celpy.json_to_cel(event_payload)
+                        # Filter out top-level keys that are not valid CEL identifiers (e.g. group_$1.checkpoint_id)
+                        cel_safe_payload = {
+                            k: v for k, v in event_payload.items()
+                            if isinstance(k, str) and re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", k) and v is not None
+                        }
+                        # Promote string labels (e.g. tier/module/service_domain) and default routing fields so CEL never raises no-such-key.
+                        raw_labels = event_payload.get("labels")
+                        if isinstance(raw_labels, dict):
+                            for lk, lv in raw_labels.items():
+                                if (
+                                    isinstance(lk, str)
+                                    and re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", lk)
+                                    and lk not in cel_safe_payload
+                                    and lv is not None
+                                ):
+                                    cel_safe_payload[lk] = lv
+                        for _rk in ("tier", "module", "service_domain", "region", "name", "status"):
+                            cel_safe_payload.setdefault(_rk, "")
+                        if "last_notified_gap_sec" in cel:
+                            wf_key = (str(workflow_model.id), str(getattr(event, "fingerprint", "") or ""))
+                            now_utc = datetime.utcnow()
+                            if wf_key in batch_dispatched:
+                                gap_val = max(0, int((now_utc - batch_dispatched[wf_key]).total_seconds()))
+                            else:
+                                try:
+                                    gap_val = self._compute_last_notified_gap_sec(
+                                        tenant_id, wf_key[0], wf_key[1], now_utc
+                                    )
+                                except Exception:
+                                    self.logger.warning(
+                                        "Failed to compute last_notified_gap_sec; failing open",
+                                        extra={"tenant_id": tenant_id, "workflow_id": wf_key[0], "fingerprint": wf_key[1]},
+                                    )
+                                    gap_val = 999999999
+                            cel_safe_payload["last_notified_gap_sec"] = gap_val
+                        activation = celpy.json_to_cel(cel_safe_payload)
                         try:
                             should_run = program.evaluate(activation)
                         except celpy.evaluation.CELEvalError as e:
@@ -583,6 +713,7 @@ class WorkflowManager:
                     )
                     if workflow_instance is None:
                         continue
+                    batch_dispatched[(str(workflow_model.id), str(getattr(event, "fingerprint", "") or ""))] = datetime.utcnow()
                     with self.scheduler.lock:
                         self.scheduler.workflows_to_run.append(
                             {
