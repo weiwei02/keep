@@ -7,6 +7,7 @@ Does not send WeCom. Workflows assemble notify separately with cube-wecom.
 from __future__ import annotations
 
 import dataclasses
+import json
 import threading
 import time
 from typing import Any, Optional
@@ -21,20 +22,35 @@ from keep.providers.models.provider_config import ProviderConfig, ProviderScope
 
 
 MODEL_PROFILES: dict[str, dict[str, str]] = {
-    "cubecat-fast": {
-        "label": "快速通知",
+    "cubecat-triage": {
+        "label": "影响评估",
         "model": "hy4-flash",
         "reasoning_effort": "no_think",
     },
-    "cubecat-warn": {
-        "label": "警告分析",
+    "cubecat-minor": {
+        "label": "轻度影响根因",
+        "model": "deepseek-v4.1-flash",
+        "reasoning_effort": "high",
+    },
+    "cubecat-severe": {
+        "label": "严重影响根因",
         "model": "deepseek-v4.1-flash",
         "reasoning_effort": "max",
     },
-    "cubecat-critical": {
-        "label": "致命根因",
-        "model": "gemini-4-hydrogen",
+    "cubecat-fast": {
+        "label": "轻度影响根因(兼容)",
+        "model": "deepseek-v4.1-flash",
         "reasoning_effort": "high",
+    },
+    "cubecat-warn": {
+        "label": "轻度影响根因(兼容)",
+        "model": "deepseek-v4.1-flash",
+        "reasoning_effort": "high",
+    },
+    "cubecat-critical": {
+        "label": "严重影响根因(兼容)",
+        "model": "deepseek-v4.1-flash",
+        "reasoning_effort": "max",
     },
 }
 
@@ -143,11 +159,21 @@ class CubeCubecatProvider(BaseProvider):
         **kwargs,
     ):
         cfg = self.authentication_config
-        alert_obj = raw_alert if isinstance(raw_alert, dict) else (
-            alert if isinstance(alert, dict) else {}
-        )
-        if not isinstance(alert_obj, dict):
-            alert_obj = {}
+        alert_obj: dict[str, Any] = {}
+        for candidate in (raw_alert, alert, kwargs.get("raw_alert"), kwargs.get("alert")):
+            if isinstance(candidate, dict):
+                alert_obj = dict(candidate)
+                break
+            if isinstance(candidate, str):
+                s = candidate.strip()
+                if s.startswith("{") and s.endswith("}"):
+                    try:
+                        obj = json.loads(s)
+                        if isinstance(obj, dict):
+                            alert_obj = obj
+                            break
+                    except Exception:
+                        pass
 
         fp = (fingerprint or str(alert_obj.get("fingerprint") or "")).strip()
         aname = (alert_name or name or str(alert_obj.get("name") or "")).strip()
@@ -246,7 +272,22 @@ class CubeCubecatProvider(BaseProvider):
             resp.raise_for_status()
             data = resp.json() if resp.content else {}
         except Exception as exc:
-            raise ProviderException(f"cubecat investigate failed: {exc}") from exc
+            return {
+                "status": "failed",
+                "key": full_key,
+                "error_class": eclass,
+                "fingerprint": fp,
+                "profile": prof,
+                "model": model,
+                "reasoning_effort": reasoning_effort,
+                "impact": None,
+                "diagnosis": "",
+                "markdown_body": "",
+                "error": str(exc),
+                "conversation_id": "",
+                "triage_elapsed_sec": None,
+                "body": {"status": "failed", "error": str(exc)},
+            }
 
         if not isinstance(data, dict):
             raise ProviderException(f"unexpected investigate response: {data!r}")
@@ -262,8 +303,11 @@ class CubeCubecatProvider(BaseProvider):
             "fingerprint": fp,
             "profile": data.get("profile") or prof,
             "model": data.get("model") or model,
+            "reasoning_effort": data.get("reasoning_effort") or reasoning_effort,
+            "impact": data.get("impact"),
             "diagnosis": diagnosis,
             "markdown_body": markdown_body,
+            "error": data.get("error") or "",
             "conversation_id": data.get("conversation_id") or "",
             "triage_elapsed_sec": data.get("triage_elapsed_sec"),
             "body": data,
