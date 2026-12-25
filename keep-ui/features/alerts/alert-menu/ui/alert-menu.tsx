@@ -17,6 +17,7 @@ import {
   BookOpenIcon,
   XCircleIcon,
   EyeIcon,
+  ClipboardDocumentIcon,
 } from "@heroicons/react/24/outline";
 import {
   CheckCircleIcon,
@@ -32,7 +33,7 @@ import { useProviders } from "@/utils/hooks/useProviders";
 import { useAlerts } from "@/entities/alerts/model/useAlerts";
 import { useRouter } from "next/navigation";
 import { useApi } from "@/shared/lib/hooks/useApi";
-import { DropdownMenu } from "@/shared/ui";
+import { DropdownMenu, showErrorToast, showSuccessToast } from "@/shared/ui";
 import { Button, DynamicImageProviderIcon } from "@/components/ui";
 import { useLocalStorage } from "@/utils/hooks/useLocalStorage";
 import { clsx } from "clsx";
@@ -48,6 +49,7 @@ import {
 import { useExpandedRows } from "@/utils/hooks/useExpandedRows";
 import { useConfig } from "@/utils/hooks/useConfig";
 import { useI18n } from "@/shared/lib/i18n";
+import { copyTextToClipboard } from "@/shared/lib/clipboard";
 
 interface Props {
   alert: AlertDto;
@@ -68,6 +70,7 @@ interface MenuItem {
   onClick: () => void;
   disabled?: boolean;
   show?: boolean;
+  keepOpen?: boolean;
 }
 
 // Add the tooltip type
@@ -451,6 +454,28 @@ export function AlertMenu({
     [alert, presetName, provider, router]
   );
 
+
+  const buildAlertShareUrl = useCallback(() => {
+    if (!alert?.fingerprint || typeof window === "undefined") {
+      return "";
+    }
+    return `${window.location.origin}/alerts/fingerprint/${encodeURIComponent(alert.fingerprint)}`;
+  }, [alert?.fingerprint]);
+
+  const copyAlertLink = useCallback(async () => {
+    const shareUrl = buildAlertShareUrl();
+    if (!shareUrl) {
+      showErrorToast(new Error(t("alerts.menu.alertLinkMissing")));
+      return;
+    }
+    try {
+      await copyTextToClipboard(shareUrl);
+      showSuccessToast(t("alerts.menu.alertLinkCopied"));
+    } catch (err) {
+      showErrorToast(err, t("alerts.sidebar.copyFailed"));
+    }
+  }, [buildAlertShareUrl, t]);
+
   const canAssign = true; // TODO: keep track of assignments for auditing
 
   const menuItems = useMemo<MenuItem[]>(
@@ -499,6 +524,14 @@ export function AlertMenu({
         label: t("alerts.menu.viewAlert"),
         onClick: openAlertPayloadModal,
       },
+      {
+        icon: ClipboardDocumentIcon,
+        label: t("alerts.menu.copyAlertLink"),
+        onClick: () => {
+          void copyAlertLink();
+        },
+        keepOpen: true,
+      },
       ...(provider?.methods?.map((method) => ({
         icon: (props: any) => (
           <DynamicImageProviderIcon
@@ -535,6 +568,7 @@ export function AlertMenu({
       isInSidebar,
       canAssign,
       openAlertPayloadModal,
+      copyAlertLink,
       provider?.methods,
       alert,
       onDismiss,
@@ -565,7 +599,9 @@ export function AlertMenu({
                 key={item.label + index}
                 onClick={() => {
                   item.onClick();
-                  toggleSidebar?.();
+                  if (!item.keepOpen) {
+                    toggleSidebar?.();
+                  }
                 }}
                 disabled={item.disabled}
                 className="flex items-center space-x-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-50 rounded-tremor-default"

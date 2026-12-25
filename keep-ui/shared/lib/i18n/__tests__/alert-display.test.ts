@@ -143,17 +143,37 @@ describe("alert display helpers", () => {
     expect(msg).not.toContain("$1.");
   });
 
-  it("shows enriched context fields in Chinese", () => {
+  it("shows product business, explicit AppId only, and hides derived owner_team/service_domain/shared business", () => {
     const rows = getAlertContextFields(
-      makeAlert({ owner_team: "cube-runtime", oncall_group: "cube-oncall", service_domain: "data-plane" }),
+      makeAlert({
+        business: "shared",
+        owner_team: "cube-runtime",
+        oncall_group: "cube-oncall",
+        service_domain: "data-plane",
+        raw_logs: [
+          { raw: '{"AppId":1257789591,"LogContent":"err"}' },
+          { app_id: "1251707795" },
+        ],
+      }),
       "zh-CN"
     );
     const map = Object.fromEntries(rows.map((r) => [r.label, r.value]));
     expect(map["地域"]).toContain("广州");
     expect(map["所属模块"]).toBe("母机");
-    expect(map["归属团队"]).toBe("cube-runtime");
     expect(map["值班组"]).toBe("cube-oncall");
-    expect(map["服务域"]).toBe("数据面");
+    expect(map["归属团队"]).toBeUndefined();
+    expect(map["服务域"]).toBeUndefined();
+    expect(map["业务线"]).toBeUndefined();
+    expect(map["AppId"]).toBeUndefined();
+    expect(map["受影响 AppId"]).toBeUndefined();
+
+    const appRows = getAlertContextFields(makeAlert({ app_id: "1257789591" }), "zh-CN");
+    const appMap = Object.fromEntries(appRows.map((r) => [r.label, r.value]));
+    expect(appMap["AppId"]).toBe("1257789591");
+
+    const agsRows = getAlertContextFields(makeAlert({ business: "ags" }), "zh-CN");
+    const agsMap = Object.fromEntries(agsRows.map((r) => [r.label, r.value]));
+    expect(agsMap["业务线"]).toBe("AGS");
   });
 
   it("localizes timeline audit actions and descriptions", () => {

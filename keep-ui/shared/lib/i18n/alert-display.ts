@@ -423,16 +423,60 @@ function mapModule(value: string, locale: Locale): string {
   return map[value.toLowerCase()] ?? value;
 }
 
+function isProductBusiness(value: string): boolean {
+  const lower = value.trim().toLowerCase();
+  if (!lower) return false;
+  return !["shared", "共享底座", "other", "unknown", "default", "none", "-", "null"].includes(lower);
+}
+
 function mapBusiness(value: string, locale: Locale): string {
-  if (!isZh(locale)) return value;
+  if (!isProductBusiness(value)) return "";
   const map: Record<string, string> = {
-    shared: "共享底座",
     workbuddy: "WorkBuddy",
     ags: "AGS",
     scf: "SCF",
+    eks: "EKS",
     cubebox: "CubeBox",
   };
-  return map[value.toLowerCase()] ?? value;
+  return map[value.trim().toLowerCase()] ?? value.trim();
+}
+
+function extractExplicitAppIds(alert: AlertLike, locale: Locale): string {
+  const seen = new Set<string>();
+  const ids: string[] = [];
+  const addToken = (raw: unknown) => {
+    if (raw == null) return;
+    if (Array.isArray(raw)) {
+      raw.forEach(addToken);
+      return;
+    }
+    const text = String(raw).trim();
+    if (!text) return;
+    for (const part of text.split(/[,，\s]+/)) {
+      const cleaned = part.trim();
+      if (
+        !cleaned ||
+        cleaned === "0" ||
+        cleaned === "-" ||
+        /^(null|nil|<nil>|none|undefined)$/i.test(cleaned) ||
+        seen.has(cleaned)
+      ) {
+        continue;
+      }
+      seen.add(cleaned);
+      ids.push(cleaned);
+    }
+  };
+
+  // Only show exact alert-level AppId fields; never infer from sampled raw_logs.
+  for (const k of ["app_id", "app_ids", "AppId"]) {
+    addToken(getField(alert, k));
+  }
+
+  if (ids.length === 0) return "";
+  if (ids.length <= 8) return ids.join(", ");
+  const head = ids.slice(0, 8).join(", ");
+  return isZh(locale) ? `${head} 等共 ${ids.length} 个` : `${head} (${ids.length} total)`;
 }
 
 function mapServiceDomain(value: string, locale: Locale): string {
@@ -697,8 +741,7 @@ export function getAlertContextFields(
   push(zh ? "所属模块" : "Module", mapModule(getField(alert, "module"), locale));
   push(zh ? "业务线" : "Business", mapBusiness(getField(alert, "business"), locale));
   push(zh ? "所属服务" : "Service", mapModule(getField(alert, "service"), locale));
-  push(zh ? "服务域" : "Service domain", mapServiceDomain(getField(alert, "service_domain"), locale));
-  push(zh ? "归属团队" : "Owner team", getField(alert, "owner_team"));
+  push("AppId", extractExplicitAppIds(alert, locale));
   push(zh ? "值班组" : "On-call group", getField(alert, "oncall_group"));
   push(zh ? "运维分类" : "SOP category", mapSopCategory(getField(alert, "sop_category"), locale));
   push(zh ? "SLA 等级" : "SLA tier", mapSlaTier(getField(alert, "biz_sla_tier"), locale));
@@ -715,7 +758,6 @@ export function getAlertContextFields(
     }
   };
   appendOnce("sandbox_id", "沙箱 ID");
-  appendOnce("app_id", "AppId");
   appendOnce("checkpoint_id", "Checkpoint");
   appendOnce("local_ip", "节点 IP");
   appendOnce("host_ip", "节点 IP");
@@ -761,7 +803,10 @@ export function buildAlertDescriptionMarkdown(
   const zh = isZh(locale);
   const raw = typeof alert.description === "string" ? alert.description.trim() : "";
   if (raw && /^\*\*告警说明\*\*/m.test(raw)) {
-    return raw;
+    return raw
+      .replace(/^\s*-\s*业务线[：:]\s*共享底座\s*$/gm, "")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
   }
   const customDescription = raw && !isRawCLSDescription(raw) ? raw : "";
 
