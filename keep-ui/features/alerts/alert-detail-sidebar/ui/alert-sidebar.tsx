@@ -6,8 +6,7 @@ import { IoMdClose } from "react-icons/io";
 import { AlertTimeline } from "./alert-timeline";
 import { AiDiagnosisField, RawLogsField } from "./alert-insight-fields";
 import { useAlerts } from "@/entities/alerts/model/useAlerts";
-import { TopologyMap } from "@/app/(keep)/topology/ui/map";
-import { TopologySearchProvider } from "@/app/(keep)/topology/TopologySearchContext";
+import { ClsLogQueryPanel } from "@/features/cls-log-query/ui/cls-log-query-panel";
 import {
   FieldHeader,
   SeverityLabel,
@@ -20,6 +19,7 @@ import { useProviders } from "@/utils/hooks/useProviders";
 // feature not supposed to import other features, TODO: move alert-menu to entities or shared
 import { AlertMenu } from "@/features/alerts/alert-menu";
 import { useI18n, getAlertContextFields, localizeAlertName, localizeSeverity } from "@/shared/lib/i18n";
+import { copyTextToClipboard } from "@/shared/lib/clipboard";
 import { useConfig } from "@/utils/hooks/useConfig";
 import { DOCS_CLIPBOARD_COPY_ERROR_PATH } from "@/shared/constants";
 import CollapsibleIncidentsList from "./alert-sidebar-incidents";
@@ -76,7 +76,7 @@ export const AlertSidebar = ({
       return;
     }
     try {
-      await navigator.clipboard.writeText(alertFingerprint);
+      await copyTextToClipboard(alertFingerprint);
       showSuccessToast(t("alerts.sidebar.fingerprintCopied"));
     } catch (err) {
       showErrorToast(
@@ -100,7 +100,7 @@ export const AlertSidebar = ({
       return;
     }
     try {
-      await navigator.clipboard.writeText(alertUrl);
+      await copyTextToClipboard(alertUrl);
       showSuccessToast(t("alerts.sidebar.urlCopied"));
     } catch (err) {
       showErrorToast(
@@ -286,15 +286,11 @@ export const AlertSidebar = ({
                   />
                 )}
                 {config?.ALERT_SIDEBAR_FIELDS?.includes("relatedServices") && (
-                  <>
-                    <Title>{t("alerts.sidebar.relatedServices")}</Title>
-                    <TopologySearchProvider>
-                      <TopologyMap
-                        providerIds={alert.providerId ? [alert.providerId] : []}
-                        services={alert.service ? [alert.service] : []}
-                      />
-                    </TopologySearchProvider>
-                  </>
+                  <ClsLogQueryPanel
+                    alert={alert}
+                    compact
+                    title={t("alerts.sidebar.relatedServices")}
+                  />
                 )}
               </div>
             )}

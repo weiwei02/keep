@@ -68,6 +68,8 @@ export interface AlertDto {
   labels?: Record<string, unknown> | null;
   region?: string;
   region_cn?: string;
+  topic_id?: string;
+  topic_name?: string;
 
   // From AlertWithIncidentLinkMetadataDto
   is_created_by_ai?: boolean;

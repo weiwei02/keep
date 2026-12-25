@@ -42,6 +42,7 @@ from keep.api.routes import (
     extraction,
     facets,
     cel,
+    cls,
     healthcheck,
     incidents,
     maintenance,
@@ -328,6 +329,7 @@ def get_app(
     app.include_router(facets.router, prefix="/{entity_name}/facets", tags=["facets"])
     app.include_router(facets.router, prefix="/{entity_name}/facets", tags=["facets"])
     app.include_router(cel.router, prefix="/cel", tags=["cel"])
+    app.include_router(cls.router, prefix="/cls", tags=["cls"])
     app.include_router(
         provider_images.router, prefix="/provider-images", tags=["provider-images"]
     )

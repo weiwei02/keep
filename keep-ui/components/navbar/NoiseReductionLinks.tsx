@@ -6,7 +6,7 @@ import { Mapping, Rules, Workflows, ExportIcon } from "components/icons";
 import { Session } from "next-auth";
 import { Disclosure } from "@headlessui/react";
 import { IoChevronUp } from "react-icons/io5";
-import { TbTopologyRing } from "react-icons/tb";
+import { TbTopologyRing, TbFileSearch } from "react-icons/tb";
 import { FaVolumeMute } from "react-icons/fa";
 import { IoMdGitMerge } from "react-icons/io";
 import { useTopology } from "@/app/(keep)/topology/model/useTopology";
@@ -151,6 +151,11 @@ export const NoiseReductionLinks = ({ session }: NoiseReductionLinksProps) => {
             </LinkWithIcon>
           </li>
         </TogglableLink>
+        <li>
+          <LinkWithIcon href="/cls" icon={TbFileSearch} testId="cls-logs">
+            <Subtitle className="text-xs">{t("nav.clsLogs")}</Subtitle>
+          </LinkWithIcon>
+        </li>
         <TogglableLink
           disabledConfigKey={noiseReductionKeys.HIDE_NAVBAR_MAPPING}
         >
