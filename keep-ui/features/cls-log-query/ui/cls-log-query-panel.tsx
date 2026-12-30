@@ -13,6 +13,7 @@ import {
 import { useApi } from "@/shared/lib/hooks/useApi";
 import { showErrorToast } from "@/shared/ui";
 import { AlertDto } from "@/entities/alerts/model";
+import { useAlerts } from "@/entities/alerts/model/useAlerts";
 import { defaultWindow } from "./cls-query-window";
 
 export type ClsSearchResult = {
@@ -121,6 +122,8 @@ const REGIONS = [
 
 export function ClsLogQueryPanel({ alert, compact = false, title }: Props) {
   const api = useApi();
+  const { useAlertAudit } = useAlerts();
+  const { data: auditData } = useAlertAudit(alert?.fingerprint ?? "");
   const defaults = useMemo(() => {
     const labels = (alert?.labels || {}) as Record<string, unknown>;
     const region = String(alert?.region || labels.region || "").trim();
@@ -132,9 +135,9 @@ export function ClsLogQueryPanel({ alert, compact = false, title }: Props) {
     ).trim();
     // Only the alert's own raw-log query. Never invent "*".
     const query = String(alert?.raw_logs_query || "").trim();
-    const { fromMs, toMs } = defaultWindow(alert);
+    const { fromMs, toMs } = defaultWindow(alert, { audits: auditData });
     return { region, topicName, query, fromMs, toMs };
-  }, [alert]);
+  }, [alert, auditData]);
 
   const [region, setRegion] = useState(defaults.region);
   const [topicName, setTopicName] = useState(defaults.topicName);
@@ -276,6 +279,7 @@ export function ClsLogQueryPanel({ alert, compact = false, title }: Props) {
     if (!alert) return;
     const key = `${defaults.region}|${defaults.topicName}|${defaults.query}|${defaults.fromMs}|${defaults.toMs}`;
     if (!defaults.region || !defaults.topicName || !defaults.query) return;
+    if (!defaults.fromMs || !defaults.toMs) return;
     if (autoSearchedFor === key) return;
     setAutoSearchedFor(key);
     void runSearch("", true);
@@ -335,7 +339,7 @@ export function ClsLogQueryPanel({ alert, compact = false, title }: Props) {
         </div>
         <div>
           <div className="text-xs text-gray-500 mb-1">
-            From（默认 raw_logs_from/to，否则最近 firing 前后 30 分钟）
+            From（默认本次告警开始前 30 分钟）
           </div>
           <input
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
@@ -345,7 +349,9 @@ export function ClsLogQueryPanel({ alert, compact = false, title }: Props) {
           />
         </div>
         <div>
-          <div className="text-xs text-gray-500 mb-1">To</div>
+          <div className="text-xs text-gray-500 mb-1">
+            To（已恢复默认恢复后 30 分钟，未恢复默认当前时间）
+          </div>
           <input
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
             type="datetime-local"
