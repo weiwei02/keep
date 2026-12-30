@@ -15,6 +15,11 @@ import requests
 
 DEFAULT_CREDENTIAL_FILE = os.path.expanduser("~/.tccli/default.credential")
 CLS_VERSION = "2020-10-16"
+CLS_HOST = "cls.tencentcloudapi.com"
+
+
+def split_csv(value: str) -> list[str]:
+    return [part.strip() for part in str(value or "").split(",") if part.strip()]
 
 
 def load_cls_credentials(
@@ -115,7 +120,7 @@ def cls_api_call(
         secret_id, secret_key, token, credential_file
     )
     service = "cls"
-    host = f"cls.{region}.tencentcloudapi.com"
+    host = CLS_HOST
     body = json.dumps(payload)
     headers = _tc3_headers(
         secret_id=sid,
@@ -161,6 +166,26 @@ def search_logs(
 ) -> dict[str, Any]:
     if query is None or not str(query).strip():
         raise ValueError("query is required (do not default to *)")
+    topic_names = split_csv(topic_name)
+    topic_ids = split_csv(topic_id)
+    if len(topic_names) > 1 or len(topic_ids) > 1:
+        return _search_logs_multi(
+            region=region,
+            topic_ids=topic_ids,
+            topic_names=topic_names,
+            query=query,
+            from_ms=from_ms,
+            to_ms=to_ms,
+            limit=limit,
+            context=context,
+            sort=sort,
+            syntax_rule=syntax_rule,
+            secret_id=secret_id,
+            secret_key=secret_key,
+            token=token,
+            credential_file=credential_file,
+            timeout=timeout,
+        )
     topic_id, topic_name = resolve_topic_id(
         region=region,
         topic_id=topic_id,
@@ -238,6 +263,114 @@ def search_logs(
         "col_names": raw.get("ColNames") or [],
         "analysis": bool(raw.get("Analysis")),
     }
+
+
+def _merge_search_results(parts: list[dict[str, Any]]) -> dict[str, Any]:
+    if not parts:
+        raise ValueError("no topic query results to merge")
+    merged = dict(parts[0])
+    results = []
+    analysis_rows: list[dict[str, Any]] = []
+    by_ts: dict[str, dict[str, Any]] = {}
+    histogram = True
+    for part in parts:
+        results.extend(part.get("results") or [])
+        for row in part.get("analysis_results") or []:
+            if not isinstance(row, dict):
+                histogram = False
+                continue
+            ts = row.get("ts") or row.get("Timestamp") or row.get("timestamp")
+            count = row.get("c") if "c" in row else row.get("count", row.get("Count"))
+            if ts is None or count is None:
+                histogram = False
+                analysis_rows.append(row)
+                continue
+            key = str(ts)
+            if key not in by_ts:
+                by_ts[key] = dict(row)
+                by_ts[key]["_count"] = 0.0
+            try:
+                by_ts[key]["_count"] += float(count)
+            except (TypeError, ValueError):
+                histogram = False
+                analysis_rows.append(row)
+    if histogram and by_ts:
+        merged_rows = []
+        for key, row in by_ts.items():
+            out = {k: v for k, v in row.items() if k != "_count"}
+            count = row["_count"]
+            if "c" in row:
+                out["c"] = int(count) if count == int(count) else count
+            elif "count" in row:
+                out["count"] = int(count) if count == int(count) else count
+            else:
+                out["Count"] = int(count) if count == int(count) else count
+            merged_rows.append(out)
+        analysis_rows = merged_rows
+    elif not histogram:
+        analysis_rows = []
+        for part in parts:
+            analysis_rows.extend(part.get("analysis_results") or [])
+    merged["results"] = results
+    merged["analysis_results"] = analysis_rows
+    merged["topic_name"] = ",".join(
+        str(part.get("topic_name") or "") for part in parts if part.get("topic_name")
+    )
+    merged["topic_id"] = ",".join(
+        str(part.get("topic_id") or "") for part in parts if part.get("topic_id")
+    )
+    merged["list_over"] = all(bool(part.get("list_over")) for part in parts)
+    merged["context"] = ""
+    return merged
+
+
+def _search_logs_multi(
+    *,
+    region: str,
+    topic_ids: list[str],
+    topic_names: list[str],
+    query: str,
+    from_ms: Optional[int],
+    to_ms: Optional[int],
+    limit: int,
+    context: str,
+    sort: str,
+    syntax_rule: int,
+    secret_id: str,
+    secret_key: str,
+    token: str,
+    credential_file: str,
+    timeout: float,
+) -> dict[str, Any]:
+    pairs: list[tuple[str, str]] = []
+    if len(topic_names) > 1:
+        for name in topic_names:
+            pairs.append(("", name))
+    else:
+        for tid in topic_ids:
+            pairs.append((tid, topic_names[0] if topic_names else ""))
+    parts = []
+    for tid, name in pairs:
+        parts.append(
+            search_logs(
+                region=region,
+                topic_id=tid,
+                topic_name=name,
+                query=query,
+                from_ms=from_ms,
+                to_ms=to_ms,
+                limit=limit,
+                context=context,
+                sort=sort,
+                syntax_rule=syntax_rule,
+                secret_id=secret_id,
+                secret_key=secret_key,
+                token=token,
+                credential_file=credential_file,
+                timeout=timeout,
+            )
+        )
+    return _merge_search_results(parts)
 
 
 def list_topics(

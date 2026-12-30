@@ -132,24 +132,19 @@ def _split_query(query: str) -> tuple[str, str]:
 
 
 def _alert_window_ms(alert: dict[str, Any]) -> tuple[int, int]:
-    """Build a 1-hour window around alert time, clamped at current time."""
+    """Prefer raw_logs_from/to; otherwise use the last firing time."""
     now_ms = int(time.time() * 1000)
     frm = _parse_ms(_dig(alert, "raw_logs_from"))
     to = _parse_ms(_dig(alert, "raw_logs_to"))
+    if frm and to and to >= frm:
+        return frm, to
 
     center: Optional[int] = None
-    if frm and to and to >= frm:
-        if to - frm >= 50 * 60 * 1000:
-            end_ms = min(to, now_ms)
-            start_ms = min(frm, end_ms - HOUR_MS) if end_ms - frm < 50 * 60 * 1000 else frm
-            return start_ms, end_ms
-        center = (frm + to) // 2
-    if center is None:
-        for key in ("lastReceived", "firingStartTime", "firstTimestamp", "startedAt"):
-            c = _parse_ms(_dig(alert, key))
-            if c:
-                center = c
-                break
+    for key in ("firingStartTime", "lastReceived", "firstTimestamp", "startedAt"):
+        c = _parse_ms(_dig(alert, key))
+        if c:
+            center = c
+            break
     if center is None:
         return now_ms - HOUR_MS, now_ms
 

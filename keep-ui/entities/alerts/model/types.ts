@@ -37,6 +37,8 @@ export interface AlertDto {
   name: string;
   status: Status;
   lastReceived: Date;
+  firingStartTime?: string | Date | null;
+  startedAt?: string | Date | null;
   environment: string;
   isDuplicate?: boolean;
   duplicateReason?: string;

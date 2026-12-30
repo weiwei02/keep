@@ -13,6 +13,7 @@ import {
 import { useApi } from "@/shared/lib/hooks/useApi";
 import { showErrorToast } from "@/shared/ui";
 import { AlertDto } from "@/entities/alerts/model";
+import { defaultWindow } from "./cls-query-window";
 
 export type ClsSearchResult = {
   region: string;
@@ -37,9 +38,6 @@ export type ClsSearchResult = {
 type ClsTopic = { topic_name: string; topic_id: string };
 type ChartPoint = { ts: string; count: number };
 
-const HOUR_MS = 60 * 60 * 1000;
-const HALF_HOUR_MS = 30 * 60 * 1000;
-
 function msToLocalInput(ms?: number | null): string {
   if (!ms) return "";
   const d = new Date(ms);
@@ -61,41 +59,6 @@ function formatTs(ms?: number): string {
 function previewLog(item: ClsSearchResult["results"][number]): string {
   const raw = item.log_json || item.raw_log || "";
   return raw.length > 800 ? `${raw.slice(0, 800)}…` : raw;
-}
-
-function parseAlertCenterMs(alert?: AlertDto | null): number | undefined {
-  if (!alert) return undefined;
-  const candidates: unknown[] = [
-    alert.lastReceived,
-    (alert as any).firingStartTime,
-    (alert as any).startedAt,
-  ];
-  for (const c of candidates) {
-    if (c == null || c === "") continue;
-    const ms = c instanceof Date ? c.getTime() : new Date(String(c)).getTime();
-    if (Number.isFinite(ms) && ms > 0) return ms;
-  }
-  const from = alert.raw_logs_from;
-  const to = alert.raw_logs_to;
-  if (typeof from === "number" && typeof to === "number" && to >= from) {
-    return Math.floor((from + to) / 2);
-  }
-  if (typeof from === "number") return from;
-  return undefined;
-}
-
-/** Alert-nearby 1h window: [center-30m, center+30m]. Standalone: last 1h. */
-function defaultWindow(alert?: AlertDto | null): {
-  fromMs?: number;
-  toMs?: number;
-} {
-  const center = parseAlertCenterMs(alert);
-  if (center) {
-    return { fromMs: center - HALF_HOUR_MS, toMs: center + HALF_HOUR_MS };
-  }
-  if (alert) return {};
-  const now = Date.now();
-  return { fromMs: now - HOUR_MS, toMs: now };
 }
 
 function lucenePart(query: string): string {
@@ -139,6 +102,8 @@ type Props = {
 const REGIONS = [
   "ap-guangzhou",
   "ap-shanghai",
+  "ap-shanghai-adc",
+  "ap-qingyuan",
   "ap-beijing",
   "ap-nanjing",
   "ap-chongqing",
@@ -370,7 +335,7 @@ export function ClsLogQueryPanel({ alert, compact = false, title }: Props) {
         </div>
         <div>
           <div className="text-xs text-gray-500 mb-1">
-            From（默认告警前后各 30 分钟）
+            From（默认 raw_logs_from/to，否则最近 firing 前后 30 分钟）
           </div>
           <input
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
@@ -441,7 +406,7 @@ export function ClsLogQueryPanel({ alert, compact = false, title }: Props) {
       {chartData.length > 0 ? (
         <div className="border rounded p-2">
           <div className="text-xs text-gray-500 mb-1">
-            命中频率（1 分钟桶，告警附近 1 小时）
+            命中频率（1 分钟桶）
           </div>
           <BarChart
             className={compact ? "h-40" : "h-52"}
